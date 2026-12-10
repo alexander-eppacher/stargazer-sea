@@ -56,6 +56,16 @@ Alle sichtbaren Änderungen an Stargazer Sea, die neuesten oben.
   - Ball: auf den Sand tippen, der Ball fliegt hin, die Krabben laufen hinterher und schubsen ihn herum.
   - „Fertig“ oder Escape beendet das Spielen.
 
+### Verbessert
+- **Aufgeräumte Oberfläche:** alles sitzt symmetrisch.
+  - Titel oben links so hoch wie Stern-Knopf und Leiste rechts, so breit wie „Seltenheiten“ darunter
+  - „Seltenheiten“ und „Neu im Meer“ gleich breit; die Knöpfe in der Leiste sind rund
+  - Das Thema sitzt als kleines Symbol am Logo (der Name erscheint beim Darüberfahren)
+  - Am Handy: Album-Reiter passen alle nebeneinander, Titel und „Seltenheiten“ gleich breit
+  - Am Handy unten nur noch eine Zeile: Suche und daneben der runde Stern-Knopf – mehr Platz fürs Meer.
+    Der Pfeil in der Suche klappt „Krabbe des Tages“ und „Bist du schon im Meer?“ nach oben auf;
+    Suchergebnisse erscheinen über dem Suchfeld
+
 ## 2026-11-28
 
 ### Neu

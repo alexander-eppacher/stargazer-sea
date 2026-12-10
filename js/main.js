@@ -756,6 +756,17 @@ function updateCrabOfDay() {
   chip.classList.remove('hidden');
 }
 $('cotd').addEventListener('click', () => focusCrab(crabOfDay));
+
+/* Handy: unten nur eine Zeile (Suche + Stern); „Krabbe des Tages“ und „Bist du schon im Meer?“ klappen nach oben auf */
+const hub = document.querySelector('.hub'), hubMore = $('hub-more');
+function setHubOpen(on) {
+  hub.classList.toggle('open', on);
+  hubMore.setAttribute('aria-expanded', String(on));
+}
+hubMore.addEventListener('click', () => setHubOpen(!hub.classList.contains('open')));
+for (const id of ['cotd', 'find-me']) $(id).addEventListener('click', () => setHubOpen(false));
+addEventListener('pointerdown', (e) => { if (!hub.contains(e.target)) setHubOpen(false); });
+addEventListener('keydown', (e) => { if (e.key === 'Escape') setHubOpen(false); });
 let dayKey = todayKey(), reloadArmed = false;
 setInterval(() => {
   if (todayKey() === dayKey) return;

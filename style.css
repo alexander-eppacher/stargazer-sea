@@ -148,16 +148,19 @@ button, input { font-family: inherit; }
   position: fixed;
   top: 16px;
   left: 16px;
+  box-sizing: border-box;
+  width: 250px;   /* = „Seltenheiten“ darunter und „Neu im Meer“ rechts */
+  height: 42px;   /* = Stern-Knopf und Werkzeugleiste rechts */
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 6px 16px 6px 6px;
+  gap: 9px;
+  padding: 0 14px 0 4px;
   border-radius: 999px;
   z-index: 5;
 }
 #hud-title .logo {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
   image-rendering: pixelated;
   padding: 4px;
@@ -221,7 +224,7 @@ button, input { font-family: inherit; }
   box-shadow: var(--shadow);
 }
 .tools .icon-btn {
-  width: 38px; height: 36px; position: relative;
+  width: 36px; height: 36px; position: relative;
   background: transparent; border: 0; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none;
 }
 .tools .icon-btn:hover { background: var(--fill); }
@@ -232,7 +235,7 @@ button, input { font-family: inherit; }
 .star-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Eine Karte: Suche oben, darunter Zeilen wie in einer iOS-Liste */
-.hub { width: 100%; border-radius: 18px; overflow: hidden; }
+.hub { width: 100%; border-radius: var(--r-lg); overflow: hidden; }
 .hub:has(#search:focus) { box-shadow: var(--shadow), 0 0 0 3px rgba(232, 112, 74, 0.35); }
 .search { width: 100%; position: relative; }
 .search-ic { position: absolute; left: 14px; top: 12px; color: var(--muted); pointer-events: none; display: flex; }
@@ -290,6 +293,7 @@ button, input { font-family: inherit; }
 }
 .hub-label { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hub-row .chevron { margin-left: auto; color: var(--muted); font-size: 20px; line-height: 1; opacity: 0.7; }
+.hub-more { display: none; }
 .cotd-star { background: rgba(245, 179, 1, 0.16); color: var(--gold); }
 .find-ic { background: rgba(232, 112, 74, 0.14); color: var(--crab); }
 .cotd-text { flex: 1; display: flex; flex-direction: column; line-height: 1.25; min-width: 0; }
@@ -325,7 +329,7 @@ button, input { font-family: inherit; }
   border-radius: var(--r-lg);
 }
 #legend { left: 16px; width: 250px; }
-#newest { right: 16px; width: 220px; }
+#newest { right: 16px; width: 250px; }
 #legend.collapsed, #newest.collapsed { padding-bottom: 2px; border-radius: 999px; }
 .legend-head {
   all: unset;
@@ -1055,28 +1059,58 @@ body.intro-flying #newest, body.intro-flying #demo-banner, body.intro-flying #hi
   #hint { display: block; white-space: normal; text-align: center; width: max-content; max-width: calc(100vw - 32px); }
 }
 @media (max-width: 760px) {
-  #hud-title { top: 12px; left: 12px; padding: 5px 14px 5px 5px; }
-  #hud-title .logo { width: 34px; height: 34px; }
+  /* Titel und „Seltenheiten“ gleich breit; immer 8 px Luft zur Werkzeugleiste (4 Knöpfe à 36 px + Rand) */
+  :root { --hud-w: min(196px, calc(100vw - 24px - 8px - 151px)); }
+  #hud-title { top: 12px; left: 12px; width: var(--hud-w); gap: 8px; padding-right: 10px; }
   #hud-title h1 { font-size: 10.5px; }
-  #hud-title .sub { font-size: 11.5px; margin-top: 4px; }
-  #hud-actions { top: auto; bottom: 12px; right: 12px; left: 12px; width: auto; align-items: stretch; gap: 8px; }
-  .action-row .btn-star { font-size: 13px; padding: 0 12px; }
+  #hud-title .sub { font-size: 11.5px; }
+  /*
+   * Unten nur eine Zeile: Suche und daneben der runde Stern-Knopf.
+   * Der Pfeil in der Suche klappt „Krabbe des Tages“ und „Bist du schon im Meer?“ nach oben auf.
+   */
+  #hud-actions { top: auto; bottom: 12px; right: 12px; left: 12px; width: auto; flex-direction: row; align-items: flex-end; gap: 8px; }
+  #hud-actions .hub { order: 1; flex: 1; min-width: 0; display: flex; flex-direction: column-reverse; }
+  #hud-actions .action-row { order: 2; width: auto; flex: none; }
+  .action-row .btn-star { width: 46px; height: 46px; padding: 0; flex: none; border-radius: 50%; }
+  .action-row .btn-star .star-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .action-row .btn-star .star-icon .ic { width: 21px; height: 21px; }
+  .search { display: flex; flex-direction: column-reverse; }
+  .search input { height: 46px; padding: 0 50px 0 40px; }
+  .search-ic { top: auto; bottom: 14px; }
+  #search-results:not(:empty) { border-top: 0; border-bottom: 0.5px solid var(--hair); }
+  .hub-row::before { top: auto; bottom: 0; }
+  .hub:not(.open) #cotd, .hub:not(.open) #find-me { display: none !important; }
+  .hub-more {
+    all: unset; position: absolute; right: 5px; bottom: 5px; width: 36px; height: 36px;
+    display: grid; place-items: center; border-radius: 50%; color: var(--muted); cursor: pointer;
+    transition: transform 0.25s var(--ease), background 0.15s;
+  }
+  .hub-more:active { background: var(--fill); }
+  .hub-more .ic { width: 20px; height: 20px; }
+  .hub.open .hub-more { transform: rotate(180deg); }
+  .search:has(input:not(:placeholder-shown)) .hub-more { display: none; } /* beim Tippen: Platz fürs ✕ */
+  /* nichts zum Aufklappen (z. B. Krabbe gefunden und noch keine Krabbe des Tages): kein Pfeil */
+  .hub:not(:has(#cotd:not(.hidden), #find-me:not(.hidden))) .hub-more { display: none; }
   .icon-btn { width: 40px; height: 40px; }
-  .tools .icon-btn { width: 38px; height: 36px; }
+  .tools .icon-btn { width: 36px; height: 36px; }
   /* Album, Ton und Einstellungen oben rechts, unten bleibt Platz für Stern und Suche */
   .tools { position: fixed; top: 12px; right: 12px; }
-  .action-row .btn-star { height: 44px; }
   #newest { display: none; }
-  #legend { bottom: auto; top: 62px; left: 12px; width: 200px; }
-  #demo-banner { top: auto; bottom: 178px; left: 12px; }
-  #card { bottom: 178px; }
+  #legend { bottom: auto; top: 62px; left: 12px; width: var(--hud-w); }
+  #demo-banner { top: auto; bottom: 70px; left: 12px; }
+  #card { bottom: 70px; }
   body:has(#card:not(.hidden)) #cotd, body:has(#card:not(.hidden)) #find-me { display: none !important; }
-  body:has(#card:not(.hidden)) #card { bottom: 130px; }
   body:has(#card:not(.hidden)) #demo-banner { display: none; }
   #home-btn { left: auto; right: 12px; top: 60px; }
+  /* sehr schmale Handys: vier Knöpfe oben rechts dürfen den Titel nicht verdecken */
+  @media (max-width: 380px) { .tools .icon-btn { width: 33px; height: 33px; } :root { --hud-w: min(196px, calc(100vw - 24px - 8px - 140px)); } }
+  /* Spielen am Handy: oben unter dem Titel, Seltenheiten und Startansicht solange weg */
+  #play-bar { top: 60px; bottom: auto; left: 12px; right: 12px; transform: none; flex-wrap: wrap; justify-content: space-between; border-radius: 22px; animation-name: fadeIn; }
+  .play-hint { order: 3; width: 100%; text-align: center; padding: 0 6px 4px; white-space: normal; }
+  body.playing #legend, body.playing #home-btn { display: none !important; }
   .toast { white-space: normal; width: calc(100vw - 32px); text-align: center; border-radius: 18px; }
   #coach { white-space: normal; width: max-content; max-width: calc(100vw - 32px); text-align: center; border-radius: 18px; }
-  #coach[data-pos="star"] { top: auto; bottom: 200px; right: 16px; }
+  #coach[data-pos="star"] { top: auto; bottom: 70px; right: 12px; }
 
   /* Einstellungen als Blatt von unten */
   .sheet {
@@ -1095,7 +1129,12 @@ body.intro-flying #newest, body.intro-flying #demo-banner, body.intro-flying #hi
   /* Album */
   .al-book { width: calc(100vw - 20px); height: calc(100vh - 110px); padding: 10px 10px 58px; margin-top: 60px; }
   .al-tabs { position: absolute; left: 0; right: 0; top: -54px; transform: none; flex-direction: row; overflow-x: auto; gap: 4px; padding: 0 4px; }
-  .al-tab { border-radius: 12px 12px 0 0; min-width: 0; padding: 6px 8px; font-size: 11px; }
+  /* alle Reiter passen nebeneinander; lange Namen werden getrennt („Unge-wöhnlich“) */
+  .al-tab {
+    flex: 1 1 0; min-width: 0; padding: 6px 3px; border-radius: 12px 12px 0 0;
+    font-size: 10px; text-align: center; align-items: center; justify-content: flex-end;
+    hyphens: auto; overflow-wrap: anywhere; line-height: 1.15;
+  }
   .al-tab:hover, .al-tab.active { transform: translateY(4px); }
   .al-page { padding: 12px; }
   .al-grid { gap: 6px; }

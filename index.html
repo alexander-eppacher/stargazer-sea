@@ -101,8 +101,10 @@
     <div class="hub panel">
       <div class="search">
         <span class="search-ic" data-ic="search"></span>
-        <input id="search" type="search" placeholder="Finde deine Krabbe… (@name)" data-i18n-attr="placeholder:search.placeholder" autocomplete="off" spellcheck="false" />
+        <input id="search" type="search" placeholder="Finde deine Krabbe… (@name)" data-i18n-attr="placeholder:search.placeholder,aria-label:search.placeholder" autocomplete="off" spellcheck="false" />
         <ul id="search-results"></ul>
+        <!-- am Handy: Krabbe des Tages und „Bist du schon im Meer?“ ausklappen -->
+        <button id="hub-more" class="hub-more" type="button" aria-expanded="false" data-i18n-attr="title:hub.more,aria-label:hub.more" title="Mehr anzeigen" aria-label="Mehr anzeigen"><span data-ic="up"></span></button>
       </div>
       <div id="wait-chip" class="hub-row hidden" role="status">
         <span class="wait-main"><span class="hub-ic wait-egg" data-ic="egg"></span><span><b id="wait-name"></b><small id="wait-text"></small></span></span>
