@@ -17,6 +17,11 @@ Alle sichtbaren Änderungen an Stargazer Sea, die neuesten oben.
     „Seltenheiten“ und „Neu im Meer“, Namen über Krabben, Hinweise, von selbst drehen
   - Alles wird nur im Browser gespeichert, „Auf Standard zurücksetzen“ stellt alles zurück.
 - **Handy:** Album, Ton und Einstellungen sitzen oben rechts, unten bleibt Platz für Stern-Knopf und Suche.
+- **Als App installierbar:** am Handy „Zum Home-Bildschirm“, am PC über das Installieren-Symbol in der Adressleiste –
+  mit eigenem Krabben-Symbol und ohne Browser-Leiste.
+- **Tastatur:** in den Einstellungen wechseln ← → die Auswahl (ohne die Kamera zu bewegen), Tab bleibt in der Leiste,
+  Escape schließt die Leiste und danach die Krabben-Karte; das Suchfeld ist für Screenreader beschriftet.
+- **Neues Vorschaubild** beim Teilen des Links und neues Vorschau-GIF in der README.
 - **Reinfliegen nach dem Laden:**
   - Der Flug startet mit Schwung, statt erst stehen zu bleiben: der Tauchgang aus dem Ladebild geht nahtlos weiter.
   - Kleinere Ladekarte unten statt mitten im Bild, damit man den Tauchgang sieht.
@@ -36,6 +41,13 @@ Alle sichtbaren Änderungen an Stargazer Sea, die neuesten oben.
     dunkelblau zu taghell. Nachts mit Mond und Sternen und dunkler Ladekarte.
   - Der Flug endet etwas höher und weiter hinten: Stadt, Leuchtturm und Krabbenwiese sind gleich ganz im Bild
     (gilt auch für den Knopf „Startansicht“).
+
+### Behoben
+- Bei Flügen (Reinfliegen, zu einer Krabbe) dreht sich die Kamera jetzt mit – vorher sprang der Blick am Ende aufs Ziel.
+
+### Technik
+- Schneller beim zweiten Besuch: three.js und die Geräusche bleiben eine Woche im Zwischenspeicher (`_headers`),
+  alles andere wird wie bisher bei jedem Besuch kurz auf Änderungen geprüft.
 
 ## 2026-11-23
 

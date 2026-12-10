@@ -1,0 +1,21 @@
+# Cloudflare: Zwischenspeicher und ein paar Sicherheits-Kopfzeilen (wird gelesen, nicht ausgeliefert).
+#
+# Standard bei Cloudflare: jede Datei bei jedem Besuch kurz nachfragen (max-age=0 + ETag).
+# Das bleibt für die Seite, unseren Code und die Bilder – nach einem Update sieht jeder sofort die neue Fassung.
+#
+# three.js und die Geräusche ändern sich praktisch nie: eine Woche ohne Nachfrage behalten
+# (spart beim zweiten Besuch rund 25 Anfragen).
+# WICHTIG: Wird three.js aktualisiert oder ein Geräusch ersetzt, einen neuen Datei- oder Ordnernamen nehmen
+# (z. B. vendor/three-r170/), sonst bekommen manche Besucher bis zu eine Woche lang noch die alte Fassung.
+
+/vendor/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
+/assets/sounds/*
+  ! Cache-Control
+  Cache-Control: public, max-age=604800
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin

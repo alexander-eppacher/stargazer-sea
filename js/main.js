@@ -214,7 +214,7 @@ controls.addEventListener('end', () => {
 const PAN_KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
 const keysHeld = new Set(), keyVel = new THREE.Vector2(), keyWant = new THREE.Vector2();
 const keyFwd = new THREE.Vector3(), keyMove = new THREE.Vector3();
-const typing = (e) => { const el = e.target; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)); };
+const typing = (e) => { const el = e.target; return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || !!el.closest?.('#settings, [role="radiogroup"]')); };
 addEventListener('keydown', (e) => {
   if (!PAN_KEYS[e.code] || typing(e) || e.ctrlKey || e.metaKey || e.altKey || albumOpen() || fly?.intro) return;
   e.preventDefault(); // Pfeiltasten scrollen sonst die Seite
@@ -869,6 +869,11 @@ function zoomOut() {
   };
 }
 $('card').querySelector('.card-close').addEventListener('click', () => { select(null); if (!fly || fly.crab) zoomOut(); });
+// Escape schließt die Karte (wenn nichts anderes offen ist, das Escape selbst braucht)
+addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || !selected || settings.isOpen() || albumOpen() || tradingCardOpen() || !join.classList.contains('hidden') || document.activeElement === search) return;
+  select(null); if (!fly || fly.crab) zoomOut();
+});
 function setFollowBtn(on) {
   $('card-follow').classList.toggle('on', on);
   $('card-follow').innerHTML = tr(on ? 'card.following' : 'card.follow');
@@ -953,7 +958,7 @@ function pickAt(e) {
   const r = canvas.getBoundingClientRect();
   pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
   raycaster.setFromCamera(pointer, camera);
-  const hit = raycaster.intersectObjects(hitTargets, false).find((h) => h.object.parent.visible);
+  const hit = raycaster.intersectObjects(hitTargets, false).find((h) => h.object.parent.visible && h.object.userData.crab.root.visible); // unsichtbare Krabben (noch nicht da) nicht treffen
   return hit ? hit.object.userData.crab : null;
 }
 canvas.addEventListener('pointerdown', (e) => { downAt = { x: e.clientX, y: e.clientY, t: e.timeStamp }; });
@@ -1684,6 +1689,7 @@ function frame() {
       );
     } else camera.position.lerpVectors(fly.fromPos, fly.toPos, k);
     controls.target.lerpVectors(fly.fromTarget, fly.toTarget, k);
+    camera.lookAt(controls.target); // während des Flugs mitdrehen – sonst springt der Blick am Ende aufs Ziel
     if (fly.intro && k < 0.8 && !REDUCED) introBubbles(dt, k);
     if (fly.t >= 1) {
       if (fly.intro) {

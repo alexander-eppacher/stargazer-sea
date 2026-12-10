@@ -1,0 +1,17 @@
+{
+  "name": "Stargazer Sea",
+  "short_name": "Stargazer Sea",
+  "description": "Ein Papier-Meer aller Stargazer: Jeder GitHub-Stern wird zu einer Krabbe mit zufälligem Hut.",
+  "lang": "de",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#4aaedb",
+  "theme_color": "#4aaedb",
+  "icons": [
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

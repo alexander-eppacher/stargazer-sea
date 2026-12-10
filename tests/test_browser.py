@@ -131,7 +131,8 @@ class BrowserTest(unittest.TestCase):
         page.click("[data-set='quality'] [data-v='low']")
         self.assertEqual(page.evaluate("__sea.quality.level"), 3)
         self.assertEqual(page.get_attribute("[data-set='quality'] [data-v='low']", "aria-checked"), "true")
-        page.click("[data-set='theme'] [data-v='dark']")
+        page.click("[data-set='theme'] [data-v='light']")
+        page.keyboard.press("ArrowRight")  # wie Radio-Knöpfe: → wählt die nächste Option (Hell → Dunkel)
         self.assertEqual(page.evaluate("document.documentElement.dataset.theme"), "dark")
         saved = page.evaluate("JSON.parse(localStorage.getItem('stargazer.einstellungen'))")
         self.assertEqual(saved, {"legend": False, "quality": "low", "theme": "dark"})
@@ -528,10 +529,14 @@ class BrowserTest(unittest.TestCase):
         self.home(page)
         r0 = self.cam(page)["r"]
         y = page.evaluate("document.getElementById('hud-actions').getBoundingClientRect().top") - 60  # freier Boden über der Leiste unten
+        # wirklich freier Boden: Krabben kurz ausblenden (sonst läuft manchmal genau dort eine hin)
+        page.evaluate("for (const c of __sea.crabs.values()) c.root.visible = false")
         page.tap(195, y)
         page.tap(198, y + 2, gap=120)
         page.wait_for_timeout(300)
         page.wait_for_function("!__sea.fly", timeout=30000)
+        page.evaluate("for (const c of __sea.crabs.values()) c.root.visible = true")
+        self.assertIsNone(self.cam(page)["sel"])
         self.assertAlmostEqual(self.cam(page)["r"], r0 / 2, delta=1.5)
         self.assertEqual(errors, [])
 

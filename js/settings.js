@@ -81,6 +81,31 @@ for (const key of Object.keys(DEFAULTS)) {
 }
 for (const b of panel.querySelectorAll('[data-lang]')) b.setAttribute('aria-checked', String(b.dataset.lang === window.I18N?.lang));
 
+// Auswahl-Segmente wie Radio-Knöpfe: ← → wechseln (und wählen) die Option
+panel.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const seg = e.target.closest?.('.seg');
+  if (!seg) return;
+  const opts = [...seg.querySelectorAll('button')];
+  const i = opts.indexOf(e.target);
+  if (i < 0) return;
+  e.preventDefault();
+  const next = opts[(i + (e.key === 'ArrowRight' ? 1 : -1) + opts.length) % opts.length];
+  next.focus();
+  if (!next.dataset.lang) next.click(); // Sprache erst mit Enter/Leertaste – sie lädt die Seite neu
+});
+// Tab bleibt in der offenen Leiste (wie bei einem Dialog)
+panel.addEventListener('keydown', (e) => {
+  if (e.key !== 'Tab') return;
+  const page = panel.classList.contains('more') ? panel.querySelector('.page-more') : panel.querySelector('.page-main');
+  const items = [...panel.querySelectorAll('.sheet-head button'), ...page.querySelectorAll('button, input')]
+    .filter((el) => el.offsetParent !== null && el.tabIndex >= 0);
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && (document.activeElement === first || document.activeElement === panel)) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+});
+
 $('settings-reset').addEventListener('click', () => {
   for (const k of Object.keys(DEFAULTS)) if (k !== 'sound') set(k, DEFAULTS[k]);
 });

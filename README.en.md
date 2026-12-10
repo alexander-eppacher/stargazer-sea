@@ -3,7 +3,7 @@
 <p align="center"><a href="README.md">🇩🇪 Deutsch</a> · <b>🇬🇧 English</b></p>
 
 <p align="center">
-  <img src="assets/preview.gif" alt="Paper crabs wearing hats walk through a papercraft sea" width="560">
+  <img src="assets/preview.gif" alt="Diving through the sea, then flying over the paper island with crabs, a town and a lighthouse" width="560">
 </p>
 
 <p align="center">

@@ -3,7 +3,7 @@
 <p align="center"><b>🇩🇪 Deutsch</b> · <a href="README.en.md">🇬🇧 English</a></p>
 
 <p align="center">
-  <img src="assets/preview.gif" alt="Papier-Krabben mit Hüten laufen durch ein Bastel-Meer" width="560">
+  <img src="assets/preview.gif" alt="Tauchgang durch das Meer, dann Flug über die Papier-Insel mit Krabben, Stadt und Leuchtturm" width="560">
 </p>
 
 <p align="center">
