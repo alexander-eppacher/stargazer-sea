@@ -2,6 +2,60 @@
 
 Alle sichtbaren Änderungen an Stargazer Sea, die neuesten oben.
 
+## 2026-12-10
+
+### Neu
+- **Wetter:** ab und zu Regen, Nebel oder ein kleines Gewitter, mit sanften Übergängen. Das Wetter wechselt
+  höchstens alle 30 Minuten und ist für alle Besucher gleich; meistens bleibt es klar.
+  Es passt zur Jahreszeit: im Sommer öfter Gewitter, im Herbst und Winter öfter Nebel, im Frühling öfter Regen.
+  Wenn Schnee fällt, regnet es nicht.
+  - Regen: feine Tropfen fallen durchs Wasser, kleine Ringe im Sand, leises Rauschen (wenn der Ton an ist)
+  - Nebel: trübes Wasser und Nebelschwaden knapp über dem Boden
+  - Gewitter: dunkler Himmel, schräger Regen, ab und zu ein Blitz mit Donnergrollen – ein paar Krabben erschrecken sich
+  - In den Einstellungen unter „Mehr“ abschaltbar; bei „Bewegung reduzieren“ gibt es keine Blitze.
+- **Jedes Thema sieht man sofort** (Jahreszeiten und Feste):
+  - Das Wasser bekommt eine eigene Stimmung: im Winter kühl und hell, im Advent und an Weihnachten warm golden,
+    im Frühling frisch grün, im Sommer kräftig türkis, im Herbst golden, an Halloween lila, am Valentinstag rosa
+  - Der Boden passt dazu: Schnee im Winter, Laub im Herbst, Blüten im Frühling, Muscheln im Sommer,
+    Konfetti im Fasching und an Silvester, Herzen am Valentinstag
+  - Ein großes Hauptstück gleich bei der Truhe: großer Christbaum, Riesen-Schneemann, Riesen-Ei mit Riesenblumen,
+    großer Sonnenschirm, bunter Herbstbaum, Riesenkürbis, Luftballon-Strauß, großes Herz
+  - Bei Festen ein Spruchband (nicht im Fasching), z. B. „Frohe Weihnachten!“ oder „Prosit Neujahr 2027!“
+  - Girlanden über der Gasse der Krabbenstadt: Lichterketten im Winter, Wimpel im Sommer und Fasching,
+    Herzen, Blätter, Ostereier, leuchtende Kürbisse
+  - Ein kleines Symbol am Logo oben links zeigt das Thema (z. B. 🎄, mit Namen beim Darüberfahren und im Ladebild)
+  - Auch das Ladebild passt: Wasserfarbe des Themas, dazu Schnee, Blätter, Blüten, Herzen, Konfetti oder Fledermäuse
+  - Neue Einstellung „Deko zu Jahreszeiten und Festen“ (Mehr → Anzeige): aus = das normale Meer ohne Saison-Deko
+- **Mehr Jahreszeiten:** Krabben ohne Hut bekommen passende Saison-Deko.
+  - Die Jahreszeiten folgen dem Kalender (Sonnenstand): Frühlings-, Sommer-, Herbst- und Winteranfang
+    werden für jedes Jahr genau ausgerechnet; Feste liegen darüber
+  - Frühling (ab ca. 20. März): Papierblumen-Beete, rosa Blütenblätter im Wasser, Blumenkranz
+  - Ostern (zwei Wochen vor Ostersonntag bis Ostermontag): zusätzlich bemalte Eier im Sand und Hasenohren
+  - Sommer (ab ca. 21. Juni): Sonnenschirme mit Handtüchern, eine Sandburg, Strohhut
+  - Herbst (ab ca. 23. September bis Ende November, außer Halloween): bunte Blätter sinken herab, Laubhaufen, Herbstblatt
+  - Winter (ab ca. 21. Dezember, bis 6. Jänner mit Christbaum)
+  - Spätwinter (7. Jänner bis Frühlingsanfang): weiter Schnee, Schneemänner, Ohrenschützer
+- **Feste:**
+  - Advent (1. bis 23. Dezember): Schnee, Christbaum, Lichterketten und Spruchband
+  - Adventskranz (1. bis 24. Dezember): jeden Adventsonntag geht von selbst eine Kerze mehr an – drei lila, eine rosa;
+    ist der 1. Advent erst nach dem 1. Dezember, steht der Kranz bis dahin ohne Flamme
+  - Nikolaus und Krampus (5.–6. Dezember): Geschenkesack beim Christbaum, ein kleiner Krampus stapft durchs Meer
+    und die Krabben erschrecken sich, wenn er vorbeikommt; Bischofsmützen und Krampus-Hörner
+  - Weihnachten (24.–26. Dezember): Goldflitter im Wasser und viele Geschenke im Sand
+  - Silvester und Neujahr (31. Dezember und 1. Jänner): Feuerwerk leuchtet durchs Wasser, Partyhüte
+  - Valentinstag (14. Februar): Herzen steigen auf, Herzen auf Stäben im Sand, Herz-Haarreif;
+    die Krabben treffen sich öfter und verlieben sich meistens
+    (fällt der 14. Februar in den Fasching, gibt es Fasching mit aufsteigenden Herzen und verliebten Krabben)
+  - Fasching (Unsinniger Donnerstag bis Faschingsdienstag): Konfetti im Wasser, Luftschlangen, Luftballons,
+    ab und zu eine Konfetti-Wolke, Narrenkappen
+  - Bleibt die Seite über Nacht offen, kommen neue Saison oder neue Adventkerze, sobald man kurz wegschaut
+    (die Seite lädt dann im Hintergrund neu).
+- **Mit den Krabben spielen** (neuer Ball-Knopf oben rechts):
+  - Futter: auf den Sand tippen, die Flocken sinken herab, Krabben in der Nähe kommen angelaufen, knabbern
+    und tanzen danach vor Freude.
+  - Ball: auf den Sand tippen, der Ball fliegt hin, die Krabben laufen hinterher und schubsen ihn herum.
+  - „Fertig“ oder Escape beendet das Spielen.
+
 ## 2026-11-28
 
 ### Neu

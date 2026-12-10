@@ -5,7 +5,9 @@ import {
   canvas, css, toTexture, grain, sticker, stickerGeometry, crossedGeometry, corrugatedTexture,
   drawBranchCoral, drawFanCoral, drawTubeCoral, drawAnemone, drawKelp, drawTuft, drawStarfish, drawShell,
   drawUrchin, drawAnchor, drawSign, drawPebbles, drawRipples, drawClamShell,
-  drawXmasTree, drawPresent, drawPumpkin, drawGhost,
+  drawXmasTree, drawPresent, drawPumpkin, drawGhost, drawFlower, drawEasterEgg, drawUmbrella, drawTowel, drawSandcastle,
+  drawSnowman, drawLeafPile, drawStreamer, drawHeartStick, drawBalloon, drawKrampus, drawSack, drawWreath, drawCandle,
+  drawLeaf, drawConfetto, drawHeart, drawPennant, drawBanner, drawAutumnTree, drawBlossom,
   fishAtlas, drawJellyBell, drawTentacles, drawTurtleBody, drawFlipper, drawManta, drawStar,
   sandTexture, cardboardTexture, frillTexture, grainTexture,
 } from './paper.js';
@@ -13,6 +15,11 @@ import { t } from './lang.js';
 import { buildTown } from './town.js';
 import { buildPlaces, PLACE_SPOTS } from './places.js';
 import { buildDepth } from './depth.js';
+
+/** Saison-Figuren, die main.js kennen muss (z. B. der Krampus, vor dem sich Krabben erschrecken). */
+export const seasonal = { krampus: null };
+/** Platz für das große Hauptstück jedes Themas (links hinter der Truhe, gleich im Startbild). */
+const CENTER = { x: -4.4, z: -3.4 };
 
 export const WORLD = {
   crabRadius: 27,
@@ -80,7 +87,21 @@ export async function buildOcean(scene, renderer, camera, opts = {}, pause = asy
   const rng = mulberry32(20240607);
   const updaters = [];
   const env = { night: 0, dusk: 0 };
-  const nightU = { value: 0 }, winterU = { value: opts.season === 'winter' ? 1 : 0 };
+  const season = opts.season;
+  const SNOWY = ['advent', 'winter', 'nikolaus', 'xmas', 'newyear', 'latewinter'];
+  const nightU = { value: 0 }, winterU = { value: SNOWY.includes(season) ? 1 : 0 };
+  // Teilchen im Wasser je nach Saison: Blütenblätter, Laub, Goldflitter, Konfetti, aufsteigende Herzen
+  const PARTICLES = {
+    spring: { petal: 1, a: 0xffb8d6, b: 0xfff0f6 },
+    easter: { petal: 1, a: 0xffb8d6, b: 0xfff0f6 },
+    autumn: { petal: 1, a: 0xf97316, b: 0xdc2626, c: 0xfacc15, big: 1.4 },
+    xmas: { petal: 1, a: 0xffd75e, b: 0xfff3c0, glow: 1 },
+    carnival: { confetti: 1 },
+    valentine: { heart: 1 },
+  };
+  const fx = { ...PARTICLES[season], ...(opts.love ? { heart: 1 } : {}) }; // Valentinstag im Fasching: Herzen zum Konfetti
+  const gloomU = { value: 0 }, flashU = { value: 0 }; // Wetter: trüber Himmel, Blitz
+  const wx = { gloom: 0 };
   const obstacles = PLATEAUS.map((p) => ({ x: p.x, z: p.z, r: p.r * 1.08 + 0.4 }));
 
   const free = (x, z, r) => obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r);
@@ -101,7 +122,7 @@ export async function buildOcean(scene, renderer, camera, opts = {}, pause = asy
     new THREE.SphereGeometry(600, 32, 16),
     new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false,
-      uniforms: { uFog: { value: WORLD.fogColor }, uNight: nightU },
+      uniforms: { uFog: { value: WORLD.fogColor }, uNight: nightU, uGloom: gloomU, uFlash: flashU },
       vertexShader: /* glsl */ `
         varying vec3 vDir;
         void main() {
@@ -110,13 +131,15 @@ export async function buildOcean(scene, renderer, camera, opts = {}, pause = asy
           gl_Position = p.xyww;
         }`,
       fragmentShader: /* glsl */ `
-        uniform vec3 uFog; uniform float uNight; varying vec3 vDir;
+        uniform vec3 uFog; uniform float uNight; uniform float uGloom; uniform float uFlash; varying vec3 vDir;
         void main() {
           float y = vDir.y;
           vec3 c = mix(uFog, vec3(0.03, 0.16, 0.32) * (1.0 - uNight * 0.6), smoothstep(0.0, -0.6, y));
-          c = mix(c, mix(vec3(0.55, 0.9, 1.0), vec3(0.12, 0.2, 0.42), uNight), smoothstep(0.05, 0.8, y));
+          vec3 top = mix(vec3(0.55, 0.9, 1.0), vec3(0.12, 0.2, 0.42), uNight);
+          top = mix(top, uFog * 0.9, uGloom * 0.75) + vec3(0.8, 0.9, 1.0) * uFlash * 0.6; // Wetter: grauer Himmel, Blitz
+          c = mix(c, top, smoothstep(0.05, 0.8, y));
           float cs = max(dot(vDir, normalize(vec3(-0.2, 1.0, 0.3))), 0.0);
-          float sun = pow(cs, 14.0);
+          float sun = pow(cs, 14.0) * (1.0 - uGloom * 0.85);
           vec3 glow = mix(vec3(0.6, 0.9, 1.0) * 0.7, vec3(0.7, 0.8, 1.0) * 0.35, uNight); // nachts: Mondschein
           float moon = smoothstep(0.985, 0.993, cs) * uNight;                              // verschwommene Mondscheibe durchs Wasser
           gl_FragColor = vec4(c + glow * sun + vec3(0.75, 0.85, 1.0) * moon * 0.55, 1.0);
@@ -180,13 +203,13 @@ export async function buildOcean(scene, renderer, camera, opts = {}, pause = asy
       r.position.z = u.bz + Math.cos(t * 0.04 + u.ph) * 5;
       r.rotation.y = Math.atan2(camera.position.x - r.position.x, camera.position.z - r.position.z);
       const dist = Math.hypot(camera.position.x - r.position.x, camera.position.z - r.position.z);
-      r.material.uniforms.uOpacity.value = 0.22 * smoothstep(3, 10, dist) * (1 - env.night * 0.85);
+      r.material.uniforms.uOpacity.value = 0.22 * smoothstep(3, 10, dist) * (1 - env.night * 0.85) * (1 - wx.gloom * 0.9);
     }
   });
 
   await pause(); // Luft holen: die Lade-Animation darf zwischendurch weiterzeichnen
   /* ---------- Papp-Insel ---------- */
-  const sandTex = sandTexture(rng, 0xf4d9a0);
+  const sandTex = sandTexture(rng, opts.sand ?? 0xf4d9a0); // Thema: im Winter verschneit, im Herbst dunkler …
   sandTex.repeat.set(0.085, 0.085);
   const lowSandTex = sandTexture(rng, 0xb9d6d6);
   lowSandTex.repeat.set(0.05, 0.05);
@@ -702,7 +725,7 @@ export async function buildOcean(scene, renderer, camera, opts = {}, pause = asy
       }
     }
     await pause();
-    const rip = drawRipples(rng, 0xf4d9a0);
+    const rip = drawRipples(rng, opts.sand ?? 0xf4d9a0); // Sandrillen in der Farbe des Bodens (im Winter weiß)
     flat(rip, 4.2, 16, new THREE.MeshStandardMaterial({ map: toTexture(rip.canvas), transparent: true, depthWrite: false, roughness: 1, polygonOffset: true, polygonOffsetFactor: -2 }), 0.012);
 
     await pause();
@@ -802,11 +825,40 @@ export async function buildOcean(scene, renderer, camera, opts = {}, pause = asy
   updaters.push((dt) => confetti.update(dt));
   chest.confetti = confetti;
 
-  updaters.push(buildSnow(scene, rng, renderer, camera, nightU, winterU));
+  updaters.push(buildSnow(scene, rng, renderer, camera, nightU, winterU, fx));
 
   /* ---------- Saison-Deko ---------- */
-  if (opts.season === 'winter') updaters.push(buildWinter(scene, rng, obstacles));
-  if (opts.season === 'halloween') updaters.push(buildHalloween(scene, rng, obstacles, camera, spot, env));
+  // Saison-Deko: nicht auf die Straße und nicht in Felsen, Häuser usw.
+  const freeDeco = (x, z, r) => free(x, z, r) && !onStreet(x, z) && !blocked(x, z, r * 0.7, 1, false);
+  // Plätze fürs Hauptstück und die Stangen des Spruchbands frei halten, bevor Beete, Laubhaufen usw. verteilt werden
+  if (opts.theme) {
+    obstacles.push({ x: CENTER.x, z: CENTER.z, r: 2.2 });
+    if (opts.bannerText) for (const s of [-1, 1]) obstacles.push({ x: s * BANNER.poleX, z: BANNER.z, r: 0.6 });
+  }
+  if (['advent', 'winter', 'nikolaus', 'xmas', 'newyear'].includes(season)) updaters.push(buildWinter(scene, rng, obstacles));
+  if (season === 'nikolaus') updaters.push(buildNikolaus(scene, mulberry32(512), obstacles, freeDeco, camera));
+  // Adventskranz vom 1. bis 24. Dezember (Advent, Nikolaus, Heiligabend)
+  if (opts.advent != null && ['advent', 'winter', 'nikolaus', 'xmas'].includes(season)) updaters.push(buildAdvent(scene, mulberry32(2711), obstacles, freeDeco, opts.advent));
+  if (season === 'xmas') buildXmasExtra(scene, mulberry32(2412), obstacles, freeDeco);
+  if (season === 'newyear') updaters.push(buildFireworks(scene, camera, renderer, env));
+  if (season === 'latewinter') buildLateWinter(scene, mulberry32(1701), obstacles, freeDeco);
+  if (season === 'valentine') buildValentine(scene, mulberry32(1402), obstacles, freeDeco);
+  if (season === 'carnival' && opts.love) {
+    const at = [{ x: 4.6, z: -3.6 }, { x: 5.6, z: 5.4 }].find((q) => freeDeco(q.x, q.z, 1.3)) || seasonSpot(mulberry32(1403), freeDeco, 5, 12, 1.3) || { x: 4.6, z: -3.6 };
+    buildValentine(scene, mulberry32(1402), obstacles, freeDeco, true, at);
+  }
+  if (season === 'carnival') updaters.push(buildCarnival(scene, mulberry32(1111), obstacles, freeDeco, confetti, camera));
+  if (season === 'halloween') updaters.push(buildHalloween(scene, rng, obstacles, camera, spot, env));
+  if (season === 'spring' || season === 'easter') buildSpring(scene, mulberry32(3103), obstacles, freeDeco, season === 'easter');
+  if (season === 'summer') buildSummer(scene, mulberry32(2106), obstacles, freeDeco);
+  if (season === 'autumn') buildAutumn(scene, mulberry32(2209), obstacles, freeDeco);
+  // Thema deutlicher: großes Hauptstück, Spruchband, Boden voller Kleinkram, Girlanden in der Stadt
+  if (opts.theme) {
+    buildCenterpiece(scene, mulberry32(6060), obstacles, season);
+    buildBanner(scene, mulberry32(6061), obstacles, opts.theme, opts.bannerText);
+    buildGroundScatter(scene, mulberry32(6062), freeDeco, season, onStreet);
+    updaters.push(buildGarlands(scene, mulberry32(6063), opts.theme, env));
+  }
 
   return {
     obstacles, bubbles, chest, env, sky,
@@ -816,6 +868,12 @@ export async function buildOcean(scene, renderer, camera, opts = {}, pause = asy
       nightU.value = night;
       for (const m of glowMats) m.emissive.setScalar(0.55 + night * 1.5); // Quallen leuchten nachts
       chest.setNight?.(night);
+    },
+    /** Wetter (siehe weather.js): Lichtstrahlen und Himmel dämpfen, Blitz aufhellen. */
+    setWeather(w) {
+      wx.gloom = Math.min(1, w.rain * 0.55 + w.fog * 0.7 + w.storm * 0.45);
+      gloomU.value = wx.gloom;
+      flashU.value = w.flash;
     },
     update(dt, t) { for (const u of updaters) u(dt, t); },
     resize() { bubbles.resize(); },
@@ -1799,7 +1857,7 @@ export class Bubbles {
 }
 
 /* ---------- Schwebeteilchen ---------- */
-function buildSnow(scene, rng, renderer, camera, nightU = { value: 0 }, winterU = { value: 0 }) {
+function buildSnow(scene, rng, renderer, camera, nightU = { value: 0 }, winterU = { value: 0 }, fx = {}) {
   const n = 1500;
   const pos = new Float32Array(n * 3), spd = new Float32Array(n);
   for (let i = 0; i < n; i++) {
@@ -1809,29 +1867,66 @@ function buildSnow(scene, rng, renderer, camera, nightU = { value: 0 }, winterU 
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('aSpeed', new THREE.BufferAttribute(spd, 1));
+  const col = (hex) => ({ value: new THREE.Color(hex ?? 0xffffff) });
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false,
-    uniforms: { uTime: shared.uTime, uCam: { value: camera.position }, uScale: { value: 400 }, uNight: nightU, uWinter: winterU },
+    uniforms: {
+      uTime: shared.uTime, uCam: { value: camera.position }, uScale: { value: 400 }, uNight: nightU, uWinter: winterU,
+      uPetal: { value: fx.petal || 0 }, uPetalA: col(fx.a), uPetalB: col(fx.b), uPetalC: col(fx.c ?? fx.b), uBig: { value: fx.big ?? 1 },
+      uGlow: { value: fx.glow || 0 }, uConfetti: { value: fx.confetti || 0 }, uHeart: { value: fx.heart || 0 },
+    },
     vertexShader: /* glsl */ `
-      attribute float aSpeed; uniform float uTime; uniform vec3 uCam; uniform float uScale; uniform float uWinter; varying float vA;
+      attribute float aSpeed; uniform float uTime; uniform vec3 uCam; uniform float uScale; uniform float uWinter; uniform float uPetal;
+      uniform float uConfetti; uniform float uHeart; uniform float uBig;
+      varying float vA; varying float vPetal; varying float vConf; varying float vHeart; varying float vSeed;
       void main() {
         vec3 p = position;
-        p.y = mod(p.y - uTime * (0.08 + aSpeed * 0.12), 34.0) - 2.0;
-        p.x += sin(uTime * 0.25 + aSpeed * 40.0) * 0.8;
+        vSeed = fract(aSpeed * 13.7);
+        vPetal = uPetal * step(0.72, fract(aSpeed * 7.13));     // jedes vierte Teilchen ist ein Blatt/Blütenblatt
+        vConf = uConfetti * step(0.55, fract(aSpeed * 5.31));   // Fasching: fast die Hälfte ist Konfetti
+        vHeart = uHeart * step(0.8, fract(aSpeed * 3.77));     // Valentinstag: Herzen steigen nach oben
+        float fall = (0.08 + aSpeed * 0.12) * (1.0 + vPetal * 0.4 + vConf * 0.6);
+        p.y = mix(mod(p.y - uTime * fall, 34.0), mod(p.y + uTime * (0.35 + aSpeed * 0.3), 34.0), vHeart) - 2.0;
+        p.x += sin(uTime * 0.25 + aSpeed * 40.0) * (0.8 + vPetal * 0.6 + vConf * 0.4);
         p.z += cos(uTime * 0.2 + aSpeed * 30.0) * 0.8;
         p.xz = uCam.xz + mod(p.xz - uCam.xz + 50.0, 100.0) - 50.0;
         vec4 mv = modelViewMatrix * vec4(p, 1.0);
-        gl_PointSize = (0.05 + aSpeed * 0.05) * (1.0 + uWinter * 1.8) * uScale / max(-mv.z, 0.01);
+        float big = 1.0 + uWinter * 1.8 + vPetal * 2.6 * uBig + vConf * 2.2 + vHeart * 5.0;
+        gl_PointSize = min((0.05 + aSpeed * 0.05) * big * uScale / max(-mv.z, 0.01), uScale * 0.06);
         float dz = -mv.z * 0.03;
         vA = exp(-dz * dz) * (0.7 + uWinter * 0.3); // statt pow mit möglicher negativer Basis
         gl_Position = projectionMatrix * mv;
       }`,
     fragmentShader: /* glsl */ `
-      uniform float uNight; uniform float uWinter; varying float vA;
+      uniform float uNight; uniform float uWinter; uniform float uTime; uniform float uGlow;
+      uniform vec3 uPetalA; uniform vec3 uPetalB; uniform vec3 uPetalC;
+      varying float vA; varying float vPetal; varying float vConf; varying float vHeart; varying float vSeed;
       void main() {
-        if (length(gl_PointCoord - 0.5) > 0.5) discard;
+        vec2 q = gl_PointCoord - 0.5;
+        if (vHeart > 0.5) {
+          // Herz: (x² + y² − 1)³ − x²·y³ ≤ 0
+          vec2 h = vec2(q.x, -q.y + 0.08) * 2.7;
+          float f = pow(h.x * h.x + h.y * h.y - 1.0, 3.0) - h.x * h.x * h.y * h.y * h.y;
+          if (f > 0.0) discard;
+          gl_FragColor = vec4(mix(vec3(1.0, 0.25, 0.42), vec3(1.0, 0.55, 0.75), vSeed), vA * 0.95);
+          return;
+        }
+        if (vConf > 0.5) {
+          // Konfetti: kleine Rechtecke, die sich drehen
+          float a = uTime * (1.5 + vSeed * 3.0) + vSeed * 20.0;
+          vec2 r = mat2(cos(a), -sin(a), sin(a), cos(a)) * q;
+          if (abs(r.x) > 0.42 || abs(r.y) > 0.2 + 0.18 * abs(sin(a * 0.7))) discard;
+          vec3 c = 0.55 + 0.45 * cos(6.2831 * (vSeed + vec3(0.0, 0.33, 0.67)));
+          gl_FragColor = vec4(c * 1.15, vA);
+          return;
+        }
+        // Blütenblatt/Laub: schmale Ellipse statt Kreis
+        if (length(vec2(q.x * (1.0 + vPetal * 0.9), q.y)) > 0.5 - vPetal * 0.12) discard;
         // nachts leuchtet das Plankton türkis (im Winter bleibt es weißer Schnee)
         vec3 col = mix(vec3(1.0), vec3(0.45, 1.6, 1.4), uNight * (1.0 - uWinter * 0.7));
+        vec3 pc = vSeed < 0.5 ? mix(uPetalA, uPetalB, vSeed * 2.0) : mix(uPetalB, uPetalC, vSeed * 2.0 - 1.0);
+        pc *= 1.0 + uGlow * (0.6 + 0.5 * sin(uTime * 4.0 + vSeed * 30.0)); // Goldflitter funkelt
+        col = mix(col, pc, vPetal * (1.0 - uNight * 0.5 * (1.0 - uGlow)));
         gl_FragColor = vec4(col, vA * (1.0 + uNight * 0.5));
       }`,
   });
@@ -1849,28 +1944,29 @@ function buildWinter(scene, rng, obstacles) {
   const tx = -4.4, tz = -3.4;
   const treeStk = drawXmasTree(rng);
   const treeT = toTexture(treeStk.canvas);
-  const tree = cutMesh(stickerGeometry(treeStk, 2.6, 'bottom'), treeT, { glow: 0.35 });
+  const TW = 4.4, k = TW / 2.6; // groß, damit man es gleich sieht
+  const tree = cutMesh(stickerGeometry(treeStk, TW, 'bottom'), treeT, { glow: 0.35 });
   tree.position.set(tx, heightAt(tx, tz) - 0.05, tz);
   tree.rotation.y = 0.3;
   scene.add(tree);
   const tree2 = tree.clone();
   tree2.rotation.y = 0.3 + Math.PI / 2;
   scene.add(tree2);
-  obstacles.push({ x: tx, z: tz, r: 1.4 });
+  obstacles.push({ x: tx, z: tz, r: 2.1 });
   const presents = [[0xef4444, 0xfacc15], [0x3b82f6, 0xffffff], [0x22c55e, 0xef4444], [0xa855f7, 0xfde047]];
   presents.forEach(([c, r], i) => {
     const stk = drawPresent(rng, c, r);
-    const m = cutMesh(stickerGeometry(stk, 0.75, 'bottom'), toTexture(stk.canvas));
-    const a = 0.6 + i * 1.3, d = 1.35;
+    const m = cutMesh(stickerGeometry(stk, 1.05, 'bottom'), toTexture(stk.canvas));
+    const a = 0.6 + i * 1.3, d = 2.1;
     m.position.set(tx + Math.cos(a) * d, heightAt(tx, tz) - 0.02, tz + Math.sin(a) * d);
     m.rotation.y = rng() * 0.8 - 0.4;
     scene.add(m);
   });
   // blinkende Lichter am Baum (kleine leuchtende Punkte)
-  const n = 22, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  const n = 40, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
   const palette = [new THREE.Color(3, 0.6, 0.5), new THREE.Color(3, 2.4, 0.6), new THREE.Color(0.6, 1.6, 3), new THREE.Color(0.8, 3, 1.2)];
   for (let i = 0; i < n; i++) {
-    const h = 0.3 + rng() * 2.0, half = (1 - h / 2.6) * 1.15;
+    const h = (0.3 + rng() * 2.0) * k, half = (1 - h / (2.6 * k)) * 1.15 * k;
     const a = rng() * Math.PI * 2;
     pos.set([tx + Math.cos(a) * half * 0.9, heightAt(tx, tz) + h, tz + Math.sin(a) * half * 0.9], i * 3);
     const c = palette[i % palette.length]; col.set([c.r, c.g, c.b], i * 3);
@@ -1878,7 +1974,7 @@ function buildWinter(scene, rng, obstacles) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  const mat = new THREE.PointsMaterial({ size: 0.16, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false });
+  const mat = new THREE.PointsMaterial({ size: 0.24, vertexColors: true, transparent: true, depthWrite: false, toneMapped: false });
   scene.add(new THREE.Points(g, mat));
   return (dt, t) => { mat.opacity = 0.65 + 0.35 * Math.sin(t * 3); };
 }
@@ -1891,7 +1987,7 @@ function buildHalloween(scene, rng, obstacles, camera, spot, env) {
   const bodyT = toTexture(body.canvas), faceT = toTexture(face.canvas);
   const faceMat = new THREE.MeshBasicMaterial({ map: faceT, transparent: true, alphaTest: 0.3, toneMapped: false, color: new THREE.Color(1.6, 1.1, 0.5), side: THREE.DoubleSide });
   const faces = [];
-  const places = [{ x: 3.2, z: 2.6, s: 1.1 }];
+  const places = [{ ...CENTER, s: 2.8 }, { x: 3.2, z: 2.6, s: 1.1 }]; // ein Riesenkürbis als Blickfang
   for (let i = 0; i < 8; i++) { const sp = spot(6, 30, 1.2, 20); if (sp) places.push({ ...sp, s: range(rng, 0.6, 0.95) }); }
   for (const p of places) {
     const w = 1.2 * p.s;
@@ -1925,5 +2021,560 @@ function buildHalloween(scene, rng, obstacles, camera, spot, env) {
       g.m.rotation.y = Math.atan2(camera.position.x - g.m.position.x, camera.position.z - g.m.position.z);
       g.m.rotation.z = Math.sin(t * 1.5 + g.ph) * 0.12;
     }
+  };
+}
+
+
+/* =========================================================
+   Saison: Frühling – Papierblumen in kleinen Beeten (an Ostern zusätzlich bunte Eier im Sand)
+   Eigener Zufall: der übrige Aufbau bleibt gleich.
+   ========================================================= */
+function seasonSpot(rng, free, rMin, rMax, clearance) {
+  for (let i = 0; i < 40; i++) {
+    const a = rng() * Math.PI * 2, d = Math.sqrt(range(rng, rMin * rMin, rMax * rMax));
+    const x = Math.cos(a) * d, z = Math.sin(a) * d;
+    if (free(x, z, clearance) && heightAt(x, z) > WORLD.lowY + 1) return { x, z };
+  }
+  return null;
+}
+
+function buildSpring(scene, rng, obstacles, free, easter) {
+  const colors = [0xf472b6, 0xfacc15, 0xffffff, 0xa78bfa, 0xfb7185, 0x60a5fa];
+  const kinds = colors.map((c, i) => {
+    const stk = drawFlower(rng, c, i % 2 ? 'tulip' : 'daisy');
+    return { stk, t: toTexture(stk.canvas), geos: [] };
+  });
+  // Beete: je 4–7 Blumen dicht beieinander
+  for (let b = 0; b < 14; b++) {
+    const c = seasonSpot(rng, free, 7, 33, 2);
+    if (!c) continue;
+    const n = 4 + Math.floor(rng() * 4);
+    for (let i = 0; i < n; i++) {
+      const x = c.x + (rng() - 0.5) * 3, z = c.z + (rng() - 0.5) * 3;
+      const k = kinds[Math.floor(rng() * kinds.length)];
+      const w = range(rng, 0.75, 1.1), y = heightAt(x, z) - 0.03;
+      const g = stickerGeometry(k.stk, w, 'bottom', 1, 3);
+      g.rotateY(rng() * Math.PI);
+      g.translate(x, y, z);
+      setSway(g, y, w * 2, 1.6);
+      k.geos.push(g);
+      const g2 = g.clone(); // gekreuzt: von allen Seiten sichtbar
+      g2.translate(-x, 0, -z).rotateY(Math.PI / 2).translate(x, 0, z);
+      k.geos.push(g2);
+    }
+    obstacles.push({ x: c.x, z: c.z, r: 1.6 });
+  }
+  for (const k of kinds) if (k.geos.length) scene.add(cutMesh(mergeAll(k.geos, ['position', 'normal', 'uv', 'aSway']), k.t, { sway: 0.12, speed: 0.8 }));
+  if (!easter) return;
+
+  // Ostern: Eier halb im Sand, eins davon groß in der Mitte der Wiese
+  const eggColors = [[0xfda4af, 0xffffff, 0x60a5fa], [0xfde047, 0xf97316, 0xffffff], [0x86efac, 0x2563eb, 0xfde047], [0xc4b5fd, 0xf472b6, 0xffffff], [0x7dd3fc, 0xfacc15, 0xf472b6]];
+  const eggs = eggColors.map(([a, b, c]) => { const stk = drawEasterEgg(rng, a, b, c); return { stk, t: toTexture(stk.canvas), geos: [] }; });
+  const placeEgg = (x, z, w, e) => {
+    const y = heightAt(x, z) - w * 0.18; // ein Stück im Sand
+    for (let j = 0; j < 2; j++) {
+      const g = stickerGeometry(e.stk, w, 'bottom');
+      g.rotateY(j * Math.PI / 2 + rng() * 0.6).rotateZ((rng() - 0.5) * 0.4).translate(x, y, z);
+      e.geos.push(g);
+    }
+  };
+  placeEgg(CENTER.x, CENTER.z, 2.8, eggs[0]); // Riesen-Ei als Blickfang
+  obstacles.push({ x: CENTER.x, z: CENTER.z, r: 1.5 });
+  for (let i = 0; i < 18; i++) {
+    const p = seasonSpot(rng, free, 5, 32, 0.5);
+    if (p) placeEgg(p.x, p.z, range(rng, 0.6, 0.85), eggs[i % eggs.length]);
+  }
+  for (const e of eggs) if (e.geos.length) scene.add(cutMesh(mergeAll(e.geos, ['position', 'normal', 'uv']), e.t));
+}
+
+/* =========================================================
+   Saison: Sommer – Sonnenschirme mit Handtüchern und eine Sandburg
+   ========================================================= */
+function buildSummer(scene, rng, obstacles, free) {
+  const sets = [[0xef4444, 0xffffff, 0x38bdf8, 0xfde047], [0x22c55e, 0xfde047, 0xf472b6, 0xffffff], [0x3b82f6, 0xffffff, 0xf97316, 0x60a5fa], [0xf97316, 0xfef3c7, 0xa78bfa, 0xffffff]];
+  const placed = [];
+  for (const [c1, c2, t1, t2] of sets) {
+    let p = null;
+    for (let i = 0; i < 20 && !p; i++) {
+      const q = seasonSpot(rng, free, 9, 30, 2.4);
+      if (q && placed.every((o) => Math.hypot(o.x - q.x, o.z - q.z) > 9)) p = q;
+    }
+    if (!p) continue;
+    placed.push(p);
+    const y = heightAt(p.x, p.z);
+    const u = drawUmbrella(rng, c1, c2), ut = toTexture(u.canvas);
+    const ug = new THREE.Group();
+    for (let j = 0; j < 2; j++) {
+      const m = cutMesh(stickerGeometry(u, 2.8, 'bottom'), ut);
+      m.rotation.y = j * Math.PI / 2;
+      ug.add(m);
+    }
+    ug.position.set(p.x, y - 0.05, p.z);
+    ug.rotation.set(0, rng() * Math.PI, (rng() - 0.5) * 0.12);
+    scene.add(ug);
+    const tw = drawTowel(rng, t1, t2), tt = toTexture(tw.canvas);
+    const towel = new THREE.Mesh(stickerGeometry(tw, 1.2, 'center'), new THREE.MeshStandardMaterial({ map: tt, roughness: 1 }));
+    towel.rotation.set(-Math.PI / 2, 0, rng() * Math.PI);
+    const ta = rng() * Math.PI * 2;
+    towel.position.set(p.x + Math.cos(ta) * 1.2, y + 0.03, p.z + Math.sin(ta) * 1.2);
+    towel.receiveShadow = true;
+    scene.add(towel);
+    obstacles.push({ x: p.x, z: p.z, r: 0.6 });
+  }
+  const c = seasonSpot(rng, free, 6, 20, 2) || { x: 4, z: 5 };
+  const sc = drawSandcastle(rng), st = toTexture(sc.canvas);
+  for (let j = 0; j < 2; j++) {
+    const m = cutMesh(stickerGeometry(sc, 3.2, 'bottom'), st);
+    m.position.set(c.x, heightAt(c.x, c.z) - 0.05, c.z);
+    m.rotation.y = 0.4 + j * Math.PI / 2;
+    scene.add(m);
+  }
+  obstacles.push({ x: c.x, z: c.z, r: 1.8 });
+}
+
+/* =========================================================
+   Feste und Jahreszeiten: kleine Helfer
+   ========================================================= */
+/** Sticker-Sammlung: pro Bild eine Textur, alle Kopien in einem Mesh (gekreuzt = von allen Seiten sichtbar). */
+function stickerSet(scene, rng, stks) {
+  const kinds = stks.map((stk) => ({ stk, t: toTexture(stk.canvas), geos: [] }));
+  return {
+    place(i, x, z, w, { sink = 0.05, tilt = 0, flat = false } = {}) {
+      const k = kinds[i % kinds.length], y = heightAt(x, z), r = rng() * Math.PI * 2;
+      if (flat) {
+        const g = stickerGeometry(k.stk, w, 'center');
+        g.rotateX(-Math.PI / 2).rotateY(r).translate(x, y + 0.04, z);
+        k.geos.push(g);
+        return;
+      }
+      for (let j = 0; j < 2; j++) {
+        const g = stickerGeometry(k.stk, w, 'bottom');
+        g.rotateZ(tilt).rotateY(r + j * Math.PI / 2).translate(x, y - sink, z);
+        k.geos.push(g);
+      }
+    },
+    done() { for (const k of kinds) if (k.geos.length) scene.add(cutMesh(mergeAll(k.geos, ['position', 'normal', 'uv']), k.t)); },
+  };
+}
+
+/* ---------- Weihnachten (24.–26.12.): viele Geschenke im Sand (Goldflitter kommt aus buildSnow) ---------- */
+function buildXmasExtra(scene, rng, obstacles, free) {
+  const colors = [[0xef4444, 0xfacc15], [0x3b82f6, 0xffffff], [0x22c55e, 0xef4444], [0xa855f7, 0xfde047], [0xf472b6, 0xffffff], [0xfacc15, 0x16a34a]];
+  const set = stickerSet(scene, rng, colors.map(([c, r]) => drawPresent(rng, c, r)));
+  for (let i = 0; i < 9; i++) {
+    const c = seasonSpot(rng, free, 6, 30, 1.2);
+    if (!c) continue;
+    const n = 2 + Math.floor(rng() * 3);
+    for (let j = 0; j < n; j++) set.place(Math.floor(rng() * 6), c.x + (rng() - 0.5) * 1.8, c.z + (rng() - 0.5) * 1.8, range(rng, 0.8, 1.15), { sink: 0.02 });
+    obstacles.push({ x: c.x, z: c.z, r: 1.1 });
+  }
+  set.done();
+}
+
+/* ---------- Silvester/Neujahr: Feuerwerk leuchtet durchs Wasser ---------- */
+function buildFireworks(scene, camera, renderer, env) {
+  const B = 6, P = 110, n = B * P, LIFE = 2.6;
+  const dir = new Float32Array(n * 3), burst = new Float32Array(n), seed = new Float32Array(n);
+  for (let b = 0; b < B; b++) {
+    for (let i = 0; i < P; i++) {
+      const k = b * P + i;
+      const y = 1 - ((i + 0.5) / P) * 2, r = Math.sqrt(1 - y * y), a = i * 2.39996; // gleichmäßig auf der Kugel
+      dir.set([Math.cos(a) * r, y, Math.sin(a) * r], k * 3);
+      burst[k] = b; seed[k] = Math.random();
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(dir, 3));
+  g.setAttribute('aBurst', new THREE.BufferAttribute(burst, 1));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  const bursts = Array.from({ length: B }, () => new THREE.Vector4(0, -999, 0, -99));
+  const cols = Array.from({ length: B }, () => new THREE.Color());
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false,
+    uniforms: { uT: { value: 0 }, uB: { value: bursts }, uC: { value: cols }, uScale: { value: 400 }, uBright: { value: 1 } },
+    vertexShader: /* glsl */ `
+      attribute float aBurst; attribute float aSeed;
+      uniform float uT; uniform vec4 uB[${B}]; uniform vec3 uC[${B}]; uniform float uScale;
+      varying float vA; varying vec3 vCol;
+      void main() {
+        int b = int(aBurst + 0.5);
+        vec4 c = uB[b];
+        float age = uT - c.w;
+        if (age < 0.0 || age > ${LIFE.toFixed(1)}) { vA = 0.0; gl_PointSize = 0.0; gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        float R = 4.2 + aSeed * 1.8;
+        vec3 p = c.xyz + position * R * (1.0 - exp(-age * 3.2)) + vec3(0.0, -0.5 * age * age, 0.0);
+        vec4 mv = modelViewMatrix * vec4(p, 1.0);
+        float k = 1.0 - age / ${LIFE.toFixed(1)};
+        vA = k * k * (0.75 + 0.25 * sin(uT * 28.0 + aSeed * 60.0));
+        vCol = mix(uC[b], vec3(1.0, 0.95, 0.8), aSeed * aSeed * 0.5 + step(age, 0.12) * 0.6);
+        gl_PointSize = (0.2 + aSeed * 0.14) * (0.6 + k * 0.6) * uScale / max(-mv.z, 0.01);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform float uBright; varying float vA; varying vec3 vCol;
+      void main() {
+        float d = length(gl_PointCoord - 0.5);
+        float a = smoothstep(0.5, 0.0, d);
+        if (a * vA < 0.01) discard;
+        gl_FragColor = vec4(vCol * (1.0 + smoothstep(0.18, 0.0, d)) * uBright, a * vA);
+      }`,
+  });
+  const pts = new THREE.Points(g, mat);
+  pts.frustumCulled = false;
+  pts.renderOrder = 3;
+  scene.add(pts);
+  const palette = [0xff4d6d, 0xffd23f, 0x4fd1c5, 0x7c83ff, 0xff8a3c, 0x7ee081, 0xf472b6, 0xffffff];
+  const fwd = new THREE.Vector3();
+  let next = 0.2, slot = 0;
+  function launch() {
+    // irgendwo in der oberen Bildhälfte, 22–38 Einheiten entfernt
+    fwd.set(range(Math.random, -0.75, 0.75), range(Math.random, 0.15, 0.7), 0.5).unproject(camera).sub(camera.position).normalize();
+    const d = range(Math.random, 22, 38);
+    const x = camera.position.x + fwd.x * d, z = camera.position.z + fwd.z * d;
+    const y = THREE.MathUtils.clamp(camera.position.y + fwd.y * d, 6, WORLD.surfaceY - 3);
+    bursts[slot].set(x, y, z, mat.uniforms.uT.value);
+    cols[slot].set(palette[Math.floor(Math.random() * palette.length)]).multiplyScalar(1.6);
+    slot = (slot + 1) % B;
+  }
+  return (dt) => {
+    mat.uniforms.uT.value += dt;
+    mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+    mat.uniforms.uBright.value = 0.65 + env.night * 0.6;
+    next -= dt;
+    if (next <= 0) {
+      launch();
+      if (Math.random() < 0.3) launch(); // manchmal zwei auf einmal
+      next = env.night > 0.5 ? range(Math.random, 0.7, 2.2) : range(Math.random, 1.6, 4);
+    }
+  };
+}
+
+/* ---------- Spätwinter: Schneemänner (der Schnee kommt aus buildSnow) ---------- */
+function buildLateWinter(scene, rng, obstacles, free) {
+  const set = stickerSet(scene, rng, [drawSnowman(rng)]);
+  const spots = [{ x: -4.4, z: -3.4 }];
+  for (let i = 0; i < 4; i++) { const c = seasonSpot(rng, free, 8, 30, 1.6); if (c) spots.push(c); }
+  spots.forEach((c, i) => {
+    set.place(0, c.x, c.z, i ? range(rng, 1.9, 2.4) : 4.2, { sink: 0.08 });
+    obstacles.push({ x: c.x, z: c.z, r: i ? 0.9 : 1.6 });
+  });
+  set.done();
+}
+
+/* ---------- Valentinstag: Herzen auf Stäben im Sand (Herz-Blasen kommen aus buildSnow) ---------- */
+function buildValentine(scene, rng, obstacles, free, onlyBig = false, at = CENTER) {
+  const set = stickerSet(scene, rng, [0xef4444, 0xf472b6, 0xfb7185, 0xe11d48].map((c) => drawHeartStick(rng, c)));
+  set.place(0, at.x, at.z, 3.4, { sink: 0.1 });
+  obstacles.push({ x: at.x, z: at.z, r: 1.2 });
+  for (let i = 0; i < (onlyBig ? 0 : 16); i++) {
+    const c = seasonSpot(rng, free, 5, 32, 0.6);
+    if (c) set.place(i, c.x, c.z, range(rng, 0.8, 1.1), { sink: 0.1, tilt: (rng() - 0.5) * 0.3 });
+  }
+  set.done();
+}
+
+/* ---------- Fasching: Luftschlangen, Luftballons und ab und zu eine Konfetti-Wolke ---------- */
+function buildCarnival(scene, rng, obstacles, free, confetti, camera) {
+  const colors = [0xef4444, 0xfacc15, 0x3b82f6, 0x22c55e, 0xf472b6, 0xa855f7, 0xf97316];
+  const streamers = stickerSet(scene, rng, colors.map((c) => drawStreamer(rng, c)));
+  for (let i = 0; i < 30; i++) {
+    const c = seasonSpot(rng, free, 3, 32, 0.3);
+    if (c) streamers.place(i, c.x, c.z, range(rng, 1.8, 2.4), { flat: true });
+  }
+  streamers.done();
+  const balloons = [];
+  const kinds = colors.map((c) => { const stk = drawBalloon(rng, c); return { stk, t: toTexture(stk.canvas) }; });
+  for (let i = 0; i < 9; i++) {
+    const c = seasonSpot(rng, free, 6, 30, 0.8);
+    if (!c) continue;
+    const k = kinds[i % kinds.length];
+    const grp = new THREE.Group();
+    for (let j = 0; j < 2; j++) {
+      const m = cutMesh(stickerGeometry(k.stk, range(rng, 1.0, 1.3), 'bottom'), k.t);
+      m.rotation.y = j * Math.PI / 2;
+      grp.add(m);
+    }
+    grp.position.set(c.x, heightAt(c.x, c.z) - 0.05, c.z);
+    scene.add(grp);
+    balloons.push({ grp, ph: rng() * 10 });
+  }
+  const fwd = new THREE.Vector3();
+  let next = 4;
+  return (dt, t) => {
+    for (const b of balloons) {
+      b.grp.rotation.z = Math.sin(t * 0.9 + b.ph) * 0.09;
+      b.grp.rotation.x = Math.cos(t * 0.7 + b.ph) * 0.07;
+    }
+    // Konfetti-Wolke irgendwo vor der Kamera
+    next -= dt;
+    if (next > 0) return;
+    next = range(Math.random, 6, 12);
+    camera.getWorldDirection(fwd);
+    const k = fwd.y < -0.08 ? Math.min(40, (camera.position.y - 1) / -fwd.y) : 22;
+    const x = camera.position.x + fwd.x * k + (Math.random() - 0.5) * 12, z = camera.position.z + fwd.z * k + (Math.random() - 0.5) * 12;
+    if (Math.hypot(x, z) < 34) confetti.burst(x, heightAt(x, z) + 0.3, z, 90);
+  };
+}
+
+/* ---------- Herbst: Laubhaufen im Sand (fallendes Laub kommt aus buildSnow) ---------- */
+function buildAutumn(scene, rng, obstacles, free) {
+  const set = stickerSet(scene, rng, [drawLeafPile(rng), drawLeafPile(rng), drawLeafPile(rng)]);
+  for (let i = 0; i < 12; i++) {
+    const c = seasonSpot(rng, free, 6, 32, 1.4);
+    if (!c) continue;
+    set.place(i, c.x, c.z, range(rng, 2.6, 3.4), { sink: 0.15 });
+    obstacles.push({ x: c.x, z: c.z, r: 1.4 });
+  }
+  set.done();
+}
+
+/* ---------- Nikolaus und Krampus (5.–6.12.): Geschenkesack beim Baum, ein kleiner Krampus stapft herum ---------- */
+function buildNikolaus(scene, rng, obstacles, free, camera) {
+  const sack = drawSack(rng), st = toTexture(sack.canvas);
+  const sx = -1.2, sz = -6.2;
+  for (let j = 0; j < 2; j++) {
+    const m = cutMesh(stickerGeometry(sack, 1.4, 'bottom'), st);
+    m.position.set(sx, heightAt(sx, sz) - 0.05, sz);
+    m.rotation.y = -0.3 + j * Math.PI / 2;
+    scene.add(m);
+  }
+  obstacles.push({ x: sx, z: sz, r: 0.8 });
+
+  const kr = drawKrampus(rng);
+  const mesh = cutMesh(stickerGeometry(kr, 1.5, 'bottom'), toTexture(kr.canvas));
+  mesh.material.side = THREE.DoubleSide;
+  scene.add(mesh);
+  const pos = new THREE.Vector3(8, 0, 6);
+  const goal = new THREE.Vector2();
+  const pickGoal = () => {
+    for (let i = 0; i < 30; i++) {
+      const a = Math.random() * Math.PI * 2, d = range(Math.random, 5, 22);
+      if (free(Math.cos(a) * d, Math.sin(a) * d, 0.8)) { goal.set(Math.cos(a) * d, Math.sin(a) * d); return; }
+    }
+    goal.set(0, 6);
+  };
+  pickGoal();
+  let pause = 0, phase = 0;
+  seasonal.krampus = pos;
+  return (dt) => {
+    const dx = goal.x - pos.x, dz = goal.y - pos.z, d = Math.hypot(dx, dz);
+    let walking = false;
+    if (pause > 0) pause -= dt;
+    else if (d < 0.3) { pause = range(Math.random, 1.5, 4); pickGoal(); }
+    else {
+      const step = Math.min(d, dt * 1.1);
+      const nx = pos.x + (dx / d) * step, nz = pos.z + (dz / d) * step;
+      if (free(nx, nz, 0.5) || !free(pos.x, pos.z, 0.5)) { pos.x = nx; pos.z = nz; walking = true; } else pickGoal();
+    }
+    if (walking) phase += dt * 7;
+    pos.y = heightAt(pos.x, pos.z);
+    mesh.position.set(pos.x, pos.y - 0.04 + Math.abs(Math.sin(phase)) * 0.12, pos.z);
+    mesh.rotation.set(0, Math.atan2(camera.position.x - pos.x, camera.position.z - pos.z), walking ? Math.sin(phase) * 0.08 : 0);
+  };
+}
+
+/* ---------- Adventskranz: vom 1. Advent bis zum Heiligen Abend, jeden Adventsonntag brennt eine Kerze mehr ---------- */
+function buildAdvent(scene, rng, obstacles, free, lit) {
+  // vorne rechts neben der Truhe: dort sieht man flach Liegendes am besten
+  const c = [{ x: 5.2, z: 6.4 }, { x: 5.6, z: -3.2 }, ...Array.from({ length: 6 }, () => seasonSpot(rng, free, 4, 11, 1.8))].find((q) => q && free(q.x, q.z, 1.6 * 1.4)) || { x: 5.6, z: -3.2 };
+  const y = heightAt(c.x, c.z);
+  const wr = drawWreath(rng);
+  const K = 1.4; // größer, damit man den Kranz gleich sieht
+  const wreath = new THREE.Mesh(stickerGeometry(wr, 2.4 * K, 'center').rotateX(-Math.PI / 2),
+    new THREE.MeshStandardMaterial({ map: toTexture(wr.canvas), transparent: true, alphaTest: 0.3, roughness: 1 }));
+  wreath.position.set(c.x, y + 0.06, c.z);
+  wreath.receiveShadow = true;
+  scene.add(wreath);
+  obstacles.push({ x: c.x, z: c.z, r: 1.6 * K });
+  // drei lila Kerzen, die dritte (Gaudete) ist rosa
+  const colors = [0x7c3aed, 0x7c3aed, 0xf472b6, 0x7c3aed];
+  const flameTex = radialTexture('rgba(255,240,190,1)', 'rgba(255,150,40,0)', 64);
+  const flames = [];
+  colors.forEach((col, i) => {
+    const a = -Math.PI / 2 + i * Math.PI / 2 + 0.4, r = 0.9 * K;
+    const x = c.x + Math.cos(a) * r, z = c.z + Math.sin(a) * r;
+    const stk = drawCandle(rng, col), t = toTexture(stk.canvas);
+    for (let j = 0; j < 2; j++) {
+      const m = cutMesh(stickerGeometry(stk, 0.24 * K, 'bottom'), t);
+      m.position.set(x, y + 0.02, z);
+      m.rotation.y = j * Math.PI / 2;
+      scene.add(m);
+    }
+    if (i >= lit) return;
+    const f = new THREE.Sprite(new THREE.SpriteMaterial({ map: flameTex, color: new THREE.Color(1.6, 1.15, 0.6), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    f.position.set(x, y + 0.86 * K, z);
+    scene.add(f);
+    flames.push({ f, ph: rng() * 10 });
+  });
+  return (dt, t) => {
+    for (const { f, ph } of flames) {
+      const k = 0.85 + 0.15 * Math.sin(t * 13 + ph) * Math.sin(t * 7.3 + ph * 2);
+      f.scale.set(0.3 * K * k, 0.48 * K * k, 1);
+    }
+  };
+}
+
+
+/* =========================================================
+   Themen deutlicher machen: Hauptstück, Spruchband, Boden, Girlanden
+   ========================================================= */
+/** Großer gekreuzter Sticker (zwei Ebenen), z. B. Riesenblume oder Herbstbaum. */
+function bigSticker(scene, stk, x, z, w, turn = 0.3) {
+  const t = toTexture(stk.canvas);
+  for (let j = 0; j < 2; j++) {
+    const m = cutMesh(stickerGeometry(stk, w, 'bottom'), t);
+    m.position.set(x, heightAt(x, z) - 0.05, z);
+    m.rotation.y = turn + j * Math.PI / 2;
+    scene.add(m);
+  }
+}
+
+/** Hauptstück links hinter der Truhe (Winter, Spätwinter, Valentin und Halloween bauen ihres selbst). */
+function buildCenterpiece(scene, rng, obstacles, season) {
+  const { x, z } = CENTER;
+  if (season === 'spring' || season === 'easter') {
+    // Riesenblumen; an Ostern stehen sie rund um das Riesen-Ei
+    const cols = [0xf472b6, 0xfacc15, 0xa78bfa, 0xfb7185, 0x60a5fa];
+    const spots = season === 'easter' ? [[-1.9, 0.6], [1.8, -0.4], [0.3, -1.9]] : [[0, 0], [-1.4, 0.8], [1.3, -0.6], [0.2, 1.5]];
+    spots.forEach(([dx, dz], i) => bigSticker(scene, drawFlower(rng, cols[i % cols.length], i % 2 ? 'tulip' : 'daisy'), x + dx, z + dz, range(rng, 1.7, 2.3), rng() * 3));
+    obstacles.push({ x, z, r: 2.0 });
+  } else if (season === 'summer') {
+    // großer Sonnenschirm mit Handtuch
+    const u = drawUmbrella(rng, 0xef4444, 0xffffff);
+    bigSticker(scene, u, x, z, 4.4, 0.5);
+    const tw = drawTowel(rng, 0x38bdf8, 0xfde047);
+    const towel = new THREE.Mesh(stickerGeometry(tw, 2.2, 'center'), new THREE.MeshStandardMaterial({ map: toTexture(tw.canvas), roughness: 1 }));
+    towel.rotation.set(-Math.PI / 2, 0, 0.4);
+    towel.position.set(x + 1.6, heightAt(x, z) + 0.03, z + 1.4);
+    towel.receiveShadow = true;
+    scene.add(towel);
+    obstacles.push({ x, z, r: 1.2 });
+  } else if (season === 'autumn') {
+    bigSticker(scene, drawAutumnTree(rng), x, z, 4.8, 0.3);
+    obstacles.push({ x, z, r: 1.8 });
+  } else if (season === 'carnival') {
+    // großer Luftballon-Strauß
+    const cols = [0xef4444, 0xfacc15, 0x3b82f6, 0x22c55e, 0xf472b6, 0xa855f7];
+    cols.forEach((c, i) => {
+      const a = (i / cols.length) * Math.PI * 2;
+      const stk = drawBalloon(rng, c), t = toTexture(stk.canvas);
+      for (let j = 0; j < 2; j++) {
+        const m = cutMesh(stickerGeometry(stk, range(rng, 1.7, 2.1), 'bottom'), t);
+        m.position.set(x + Math.cos(a) * 0.35, heightAt(x, z) - 0.05, z + Math.sin(a) * 0.35);
+        m.rotation.set(0, a + j * Math.PI / 2, (i % 2 ? 1 : -1) * range(rng, 0.08, 0.22));
+        scene.add(m);
+      }
+    });
+    obstacles.push({ x, z, r: 1.2 });
+  }
+}
+
+/** Spruchband hinter der Truhe, z. B. „Frohe Weihnachten!“ (nur bei Festen). */
+const BANNER_LOOK = {
+  advent: { bg: 0x15803d, accent: 0xfacc15 },
+  nikolaus: { bg: 0xb91c1c, accent: 0xfacc15 },
+  xmas: { bg: 0xdc2626, accent: 0xfacc15 },
+  newyear: { bg: 0x1e3a8a, accent: 0xfacc15 },
+  valentine: { bg: 0xec4899, accent: 0xffffff },
+  easter: { bg: 0x16a34a, accent: 0xf9a8d4 },
+  halloween: { bg: 0x2e1065, accent: 0xf97316, ink: '#ffb347' },
+};
+const BANNER = { w: 11, z: -9.6, poleX: ((29 - 380) / 760) * -11 }; // Stangen sitzen 29 px vom Rand des 760 px breiten Bands
+function buildBanner(scene, rng, obstacles, theme, text) {
+  const look = BANNER_LOOK[theme];
+  if (!look || !text) return;
+  const W = BANNER.w, z = BANNER.z;
+  const stk = drawBanner(rng, text, look), t = toTexture(stk.canvas);
+  for (const back of [false, true]) { // zwei Seiten, damit man den Text auch von hinten richtig herum liest
+    const m = cutMesh(stickerGeometry(stk, W, 'bottom'), t);
+    m.position.set(0, heightAt(0, z) - 0.05, z + (back ? -0.03 : 0));
+    m.rotation.y = back ? Math.PI : 0;
+    scene.add(m);
+  }
+}
+
+/** Der Boden erzählt mit: Laub im Herbst, Blüten im Frühling, Konfetti im Fasching … (flach im Sand). */
+function buildGroundScatter(scene, rng, free, season, onStreet) {
+  const C = {
+    autumn: { draw: drawLeaf, cols: [0xf97316, 0xea580c, 0xdc2626, 0xfacc15, 0xb45309], n: 420, w: [0.45, 0.75] },
+    halloween: { draw: drawLeaf, cols: [0x9a3412, 0x7c2d12, 0x6b21a8, 0xc2410c], n: 300, w: [0.45, 0.7] },
+    spring: { draw: drawBlossom, cols: [0xf472b6, 0xffffff, 0xfacc15, 0xa78bfa, 0xfb7185], n: 320, w: [0.3, 0.45] },
+    easter: { draw: drawBlossom, cols: [0xf9a8d4, 0xffffff, 0xfde047, 0xc4b5fd, 0x86efac], n: 280, w: [0.3, 0.45] },
+    summer: { draw: (r, c) => (r() < 0.5 ? drawShell(r, c) : drawStarfish(r, c)), cols: [0xfb923c, 0xfde68a, 0xf9a8d4, 0xfca5a5], n: 150, w: [0.35, 0.6] },
+    carnival: { draw: drawConfetto, cols: [0xef4444, 0xfacc15, 0x3b82f6, 0x22c55e, 0xf472b6, 0xa855f7, 0xf97316], n: 600, w: [0.16, 0.26] },
+    newyear: { draw: drawConfetto, cols: [0xfacc15, 0xffffff, 0x60a5fa, 0xf472b6, 0xfde68a], n: 500, w: [0.16, 0.26] },
+    valentine: { draw: drawHeart, cols: [0xef4444, 0xf472b6, 0xfb7185, 0xffffff], n: 300, w: [0.25, 0.42] },
+  }[season];
+  if (!C) return;
+  const set = stickerSet(scene, rng, C.cols.map((c) => C.draw(rng, c)));
+  for (let i = 0; i < C.n; i++) {
+    const p = seasonSpot(rng, free, 2.5, 33, 0.05);
+    if (p && !onStreet(p.x, p.z)) set.place(i, p.x, p.z, range(rng, C.w[0], C.w[1]), { flat: true });
+  }
+  set.done();
+}
+
+/** Girlanden im Zickzack über die Gasse der Krabbenstadt: Lichter, Wimpel, Herzen, Blätter … */
+function buildGarlands(scene, rng, theme, env) {
+  const G = {
+    winter: { bulbs: [0xfff1c4] },
+    advent: { bulbs: [0xffd27a, 0xfff1c4] },
+    nikolaus: { bulbs: [0xff5a4e, 0xffd27a] },
+    xmas: { bulbs: [0xff4d4d, 0xffd23f, 0x4fa3ff, 0x6ee07a] },
+    latewinter: { bulbs: [0xbfe6ff, 0xffffff] },
+    newyear: { flags: [0xffd23f, 0xffffff, 0x3b82f6, 0xec4899], bulbs: [0xffd23f] },
+    carnival: { flags: [0xef4444, 0xfacc15, 0x3b82f6, 0x22c55e, 0xf472b6, 0xa855f7] },
+    spring: { flags: [0xf9a8d4, 0xfde68a, 0xbfdbfe, 0xc4b5fd, 0xbbf7d0] },
+    easter: { eggs: [[0xfda4af, 0xffffff, 0x60a5fa], [0xfde047, 0xf97316, 0xffffff], [0x86efac, 0x2563eb, 0xfde047], [0xc4b5fd, 0xf472b6, 0xffffff]] },
+    summer: { flags: [0xef4444, 0xffffff, 0x38bdf8, 0xfacc15, 0x22c55e] },
+    valentine: { hearts: [0xef4444, 0xf472b6, 0xfb7185, 0xffffff] },
+    autumn: { leaves: [0xf97316, 0xdc2626, 0xfacc15, 0xb45309] },
+    halloween: { pumpkins: true, bulbs: [0xa855f7] },
+  }[theme];
+  if (!G) return () => {};
+  // Aufhängepunkte: abwechselnd vorne und hinten an der Gasse
+  const pts = [];
+  for (let i = 0; i <= 10; i++) {
+    const a = THREE.MathUtils.degToRad(-124 + i * 4.4), r = i % 2 ? 31.0 : 34.3;
+    pts.push(new THREE.Vector3(Math.cos(a) * r, 4.1, Math.sin(a) * r));
+  }
+  const line = [], items = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1], len = a.distanceTo(b), n = Math.max(2, Math.round(len / 0.75));
+    for (let k = 0; k <= 16; k++) { const t = k / 16; line.push(new THREE.Vector3().lerpVectors(a, b, t).setY(a.y - 0.9 * 4 * t * (1 - t))); }
+    for (let k = 1; k < n; k++) { const t = k / n; items.push(new THREE.Vector3().lerpVectors(a, b, t).setY(a.y - 0.9 * 4 * t * (1 - t))); }
+  }
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(line), new THREE.LineBasicMaterial({ color: 0x3f3a36 })));
+  const stickerMats = (stks) => stks.map((stk) => ({ mat: new THREE.SpriteMaterial({ map: toTexture(stk.canvas), alphaTest: 0.4 }), k: stk.canvas.height / stk.canvas.width }));
+  const kinds = G.flags ? stickerMats(G.flags.map((c) => drawPennant(rng, c)))
+    : G.hearts ? stickerMats(G.hearts.map((c) => drawHeart(rng, c)))
+    : G.leaves ? stickerMats(G.leaves.map((c) => drawLeaf(rng, c)))
+    : G.eggs ? stickerMats(G.eggs.map(([a, b, c]) => drawEasterEgg(rng, a, b, c)))
+    : G.pumpkins ? stickerMats([drawPumpkin(rng)]) : [];
+  const glowTex = radialTexture('rgba(255,255,255,1)', 'rgba(255,255,255,0)', 64);
+  const bulbMats = (G.bulbs || []).map((c) => new THREE.SpriteMaterial({ map: glowTex, color: new THREE.Color(c).multiplyScalar(1.8), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  const glows = [];
+  items.forEach((p, i) => {
+    if (kinds.length && (!bulbMats.length || i % 2 === 0)) {
+      const { mat, k } = kinds[i % kinds.length];
+      const s = new THREE.Sprite(mat);
+      const w = G.pumpkins ? 0.8 : G.flags ? 0.6 : 0.7;
+      s.center.set(0.5, 1); // hängt an der Schnur
+      s.scale.set(w, w * k, 1);
+      s.position.copy(p).y += 0.05;
+      scene.add(s);
+    }
+    if (bulbMats.length && (!kinds.length || i % 2 === 1)) {
+      const s = new THREE.Sprite(bulbMats[i % bulbMats.length]);
+      s.scale.setScalar(0.75);
+      s.position.copy(p).y -= 0.2;
+      scene.add(s);
+      glows.push({ s, ph: rng() * 10 });
+    }
+  });
+  return (dt, t) => {
+    const k = 0.55 + env.night * 0.6;
+    for (const m of bulbMats) m.opacity = Math.min(1, k);
+    for (const g of glows) g.s.scale.setScalar(0.75 * (0.85 + 0.15 * Math.sin(t * 2.5 + g.ph)));
   };
 }

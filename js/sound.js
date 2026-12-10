@@ -179,6 +179,48 @@ function scheduleBubbles() {
   }, 2500 + Math.random() * 5000);
 }
 
+/* ---------- Wetter: Regenrauschen (gedämpft wie unter Wasser) und Donnergrollen ---------- */
+let rainGain = null, rainLevel = 0;
+function noiseBuffer(sec, brown = false) {
+  const len = Math.floor(ac.sampleRate * sec), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
+  let last = 0;
+  for (let i = 0; i < len; i++) {
+    const w = Math.random() * 2 - 1;
+    if (brown) { last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5; } else d[i] = w;
+  }
+  return buf;
+}
+/** Regen 0–1 (wird sanft nachgeführt). */
+export function setRain(level) {
+  rainLevel = level;
+  if (!ac || !started) return;
+  if (!rainGain && level > 0.01) {
+    const src = ac.createBufferSource();
+    src.buffer = noiseBuffer(3); src.loop = true;
+    const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1100; lp.Q.value = 0.4;
+    const hp = ac.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 180;
+    rainGain = ac.createGain(); rainGain.gain.value = 0;
+    src.connect(hp).connect(lp).connect(rainGain).connect(seaBus);
+    src.start();
+  }
+  if (rainGain) rainGain.gain.setTargetAtTime(rainLevel * 0.16, ac.currentTime, 0.5);
+}
+/** Donner: tiefes Grollen, kommt etwas nach dem Blitz. */
+export function thunder(delay = 1) {
+  if (!enabled || !ac) return;
+  const t = ac.currentTime + delay, len = 3.2;
+  const src = ac.createBufferSource();
+  src.buffer = noiseBuffer(len, true);
+  const lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 160;
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(0.9, t + 0.12);
+  g.gain.exponentialRampToValueAtTime(0.35, t + 0.8);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  src.connect(lp).connect(g).connect(seaBus);
+  src.start(t);
+}
+
 export function isOn() { return enabled; }
 
 /** Lautstärken 0–1 für Meer und Blubbern (gilt sofort, auch vor dem ersten Einschalten). */

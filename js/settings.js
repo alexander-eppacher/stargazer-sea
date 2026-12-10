@@ -8,7 +8,7 @@ export const DEFAULTS = Object.freeze({
   quality: 'auto', shadows: true, bloom: true, fps: false,
   sound: false, volSea: 0.8, volFx: 0.8,
   camSpeed: 1, autoRotate: false, theme: 'auto',
-  labels: true, hints: true, legend: true, newest: true,
+  labels: true, hints: true, legend: true, newest: true, weather: true, seasons: true,
 });
 const CHOICES = { quality: ['auto', 'high', 'mid', 'low'], theme: ['auto', 'light', 'dark'] };
 

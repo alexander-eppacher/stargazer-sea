@@ -4,7 +4,7 @@
  * Kamera ruhig weiter, auch wenn die Seite nebenbei das Meer baut und dabei kurz beschäftigt ist.
  * Ohne Worker-Unterstützung läuft derselbe Code direkt auf der Seite.
  */
-self.IntroScene = function (ctx, night) {
+self.IntroScene = function (ctx, night, look) {
   night = night || 0;
   var W = 0, H = 0;
   var cam = -0.62, crossed = false, burst = 0, last = 0, start = 0;
@@ -29,6 +29,25 @@ self.IntroScene = function (ctx, night) {
   // (Tag 0x4aaedb, Nacht 0x0f2f5c wie in main.js) – so gibt es beim Übergang keinen Helligkeitssprung.
   var DAY = [[126, 214, 242], [104, 196, 234], [86, 184, 226], [74, 174, 219]];
   var NIGHT = [[44, 86, 140], [30, 66, 116], [20, 54, 102], [15, 47, 92]];
+  if (look && look.fog != null) {
+    // Thema: Das Wasser endet in derselben Farbe wie das Meer (main.js: C_DAY = fog, C_NIGHT etwas dazu gemischt)
+    var fog = [(look.fog >> 16) & 255, (look.fog >> 8) & 255, look.fog & 255];
+    // wie three.js: in linearen Farben mischen, dann zurück nach sRGB
+    var lin = function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
+    var srgb = function (v) { return Math.round(255 * (v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055)); };
+    var nightEnd = [15, 47, 92].map(function (v, k) { return srgb(lin(v) * 0.55 + lin(fog[k]) * 0.32 * 0.45); });
+    DAY = DAY.map(function (c, i) { var k = i / 3; return [0, 1, 2].map(function (j) { return Math.round(c[j] + (fog[j] - [74, 174, 219][j]) * k); }); });
+    NIGHT = NIGHT.map(function (c, i) { var k = i / 3; return [0, 1, 2].map(function (j) { return Math.round(c[j] + (nightEnd[j] - [15, 47, 92][j]) * k); }); });
+  }
+  // Was im Thema durchs Wasser schwebt
+  var fall = [], FALL = look && look.fall;
+  var FALL_COLS = {
+    snow: ['#ffffff'], gold: ['#ffd23f', '#fff1a8', '#f5b301'], confetti: ['#ef4444', '#facc15', '#3b82f6', '#22c55e', '#f472b6', '#a855f7'],
+    hearts: ['#ef4444', '#f472b6', '#fb7185'], petals: ['#f9a8d4', '#fbcfe8', '#ffffff', '#fde68a'], leaves: ['#f97316', '#dc2626', '#facc15', '#b45309'], bats: ['#2e1f47'],
+  };
+  if (FALL) for (var q = 0; q < (FALL === 'bats' ? 7 : 70); q++) {
+    fall.push({ x: Math.random(), y: Math.random(), v: 0.03 + Math.random() * 0.05, s: 0.6 + Math.random() * 0.8, ph: Math.random() * 6, col: FALL_COLS[FALL][q % FALL_COLS[FALL].length] });
+  }
   var WATER = DAY.map(function (c, i) { return [0, 1, 2].map(function (k) { return c[k] + (NIGHT[i][k] - c[k]) * night; }); });
   function waterAt(d) {
     var x = Math.max(0, Math.min(WATER.length - 1.001, d * 1.1));
@@ -166,6 +185,24 @@ self.IntroScene = function (ctx, night) {
       ctx.beginPath();
       for (x = 0; x <= W + 20; x += 20) { var yv = surf + Math.sin(x * 0.02 + t * 2) * 7; x ? ctx.lineTo(x, yv) : ctx.moveTo(x, yv); }
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 7; ctx.stroke();
+      ctx.restore();
+    }
+
+    // Thema: Schnee, Blätter, Herzen, Konfetti … (Fledermäuse fliegen oben am Himmel)
+    for (var fi = 0; fi < fall.length; fi++) {
+      var p = fall[fi];
+      var up = FALL === 'hearts' || FALL === 'bats';
+      p.y = (p.y + (up ? -1 : 1) * p.v * dt + 1) % 1;
+      var fx = (p.x * W + Math.sin(t * 0.8 + p.ph) * 30 + (FALL === 'bats' ? t * 60 * p.s : 0)) % (W + 40) - 20, fy = p.y * H;
+      if (FALL === 'bats' ? fy > surf - 10 : fy < surf) continue;
+      ctx.save(); ctx.translate(fx, FALL === 'bats' ? Math.min(fy, surf - 30) : fy); ctx.fillStyle = p.col;
+      var r = 6 * p.s;
+      if (FALL === 'snow') { ctx.globalAlpha = 0.85; ctx.beginPath(); ctx.arc(0, 0, r * 0.6, 0, Math.PI * 2); ctx.fill(); }
+      else if (FALL === 'hearts') { ctx.beginPath(); ctx.moveTo(0, r); ctx.bezierCurveTo(-r * 1.6, 0, -r * 0.8, -r * 1.2, 0, -r * 0.4); ctx.bezierCurveTo(r * 0.8, -r * 1.2, r * 1.6, 0, 0, r); ctx.fill(); }
+      else if (FALL === 'confetti') { ctx.rotate(t * 3 + p.ph); ctx.fillRect(-r * 0.8, -r * 0.4, r * 1.6, r * 0.8); }
+      else if (FALL === 'gold') { ctx.globalAlpha = 0.6 + 0.4 * Math.sin(t * 5 + p.ph); ctx.rotate(Math.PI / 4); ctx.fillRect(-r * 0.4, -r * 0.4, r * 0.8, r * 0.8); }
+      else if (FALL === 'bats') { var fl = Math.sin(t * 14 + p.ph) * r; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-r * 2.2, -fl); ctx.lineTo(-r * 1.2, r * 0.3); ctx.lineTo(0, r * 0.6); ctx.lineTo(r * 1.2, r * 0.3); ctx.lineTo(r * 2.2, -fl); ctx.closePath(); ctx.fill(); }
+      else { ctx.rotate(Math.sin(t * 1.5 + p.ph) * 1.2); ctx.beginPath(); ctx.ellipse(0, 0, r * 1.2, r * 0.6, 0, 0, Math.PI * 2); ctx.fill(); }
       ctx.restore();
     }
 

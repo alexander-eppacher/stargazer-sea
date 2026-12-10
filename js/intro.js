@@ -19,6 +19,8 @@
     night = h >= 12 ? sm(18.5, 21.5, h) : 1 - sm(5.5, 8, h);
   } catch (e) { /* alt */ }
 
+  // Thema (js/season.js): Wasserfarbe und was durchs Wasser schwebt (Schnee, Blätter, Herzen …)
+  var look = window.SeaSeason && SeaSeason.look ? { fog: SeaSeason.look.fog, fall: SeaSeason.look.fall } : null;
   var c = document.createElement('canvas');
   c.className = 'intro-canvas';
   c.setAttribute('aria-hidden', 'true');
@@ -36,11 +38,11 @@
       var off = c.transferControlToOffscreen();
       worker = new Worker('js/intro-worker.js');
       worker.onerror = function () { /* Rückfall unten greift nicht mehr – dann bleibt nur der Hintergrund */ };
-      worker.postMessage({ type: 'init', canvas: off, w: innerWidth, h: innerHeight, dpr: dpr(), night: night }, [off]);
+      worker.postMessage({ type: 'init', canvas: off, w: innerWidth, h: innerHeight, dpr: dpr(), night: night, look: look }, [off]);
     }
   } catch (e) { worker = null; }
   if (!worker && window.IntroScene) {
-    scene = window.IntroScene(c.getContext('2d'), night);
+    scene = window.IntroScene(c.getContext('2d'), night, look);
     scene.resize(innerWidth, innerHeight, dpr());
     (function frame(now) { if (!c.isConnected) return; scene.step(now); requestAnimationFrame(frame); })(performance.now());
   }

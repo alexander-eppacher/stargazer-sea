@@ -5,7 +5,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { buildOcean, heightAt, WORLD } from './ocean.js';
+import { buildOcean, heightAt, WORLD, seasonal } from './ocean.js';
 import { Crab, setPointScale, LABEL_SIZE } from './crab.js';
 import * as sound from './sound.js';
 import { openTradingCard, closeTradingCard, tradingCardOpen, portraitThumb } from './card.js';
@@ -17,6 +17,8 @@ import { shared } from './shaders.js';
 import { t as tr, locale } from './lang.js';
 import { setupTouch, TOUCH } from './touch.js';
 import * as settings from './settings.js';
+import { buildWeather } from './weather.js';
+import { createPlay } from './play.js';
 import { mulberry32, hashString, range, pick, easeInOut, clamp } from './util.js';
 
 const $ = (id) => document.getElementById(id);
@@ -36,9 +38,8 @@ const store = {
   set(k, v) { try { localStorage.setItem(`stargazer.${k}`, v); } catch { /* egal */ } },
   del(k) { try { localStorage.removeItem(`stargazer.${k}`); } catch { /* egal */ } },
 };
-// Testen: ?datum=2026-12-24 (Datum erzwingen)
-const FORCED_DATE = /^\d{4}-\d{2}-\d{2}$/.test(params.get('datum') || '') ? params.get('datum') : null;
-function today() { return FORCED_DATE ? new Date(`${FORCED_DATE}T12:00:00`) : new Date(); }
+// Datum, Saison und Feste kommen aus js/season.js (das Ladebild braucht sie schon vorher). Testen: ?datum=2026-12-24
+const { today, forcedDate: FORCED_DATE, seasonFor, adventCandles, isValentine } = window.SeaSeason;
 // Uhr fürs Wachsen. Zum Ausprobieren: ?vorspulen=50 (Stunden in die Zukunft)
 let timeShift = (parseFloat(params.get('vorspulen')) || 0) * 3_600_000;
 function realNow() { return FORCED_DATE ? today().getTime() : Date.now(); }
@@ -125,10 +126,11 @@ const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.
 composer.addPass(bloom);
 // Unterwasser-Look: leichte Wellen-Verzerrung, Blaugrün-Tönung, Vignette
 const underwater = new ShaderPass({
-  uniforms: { tDiffuse: { value: null }, uTime: shared.uTime, uWobble: { value: REDUCED ? 0 : 1 }, uNight: { value: 0 } },
+  uniforms: { tDiffuse: { value: null }, uTime: shared.uTime, uWobble: { value: REDUCED ? 0 : 1 }, uNight: { value: 0 }, uFlash: { value: 0 },
+    uTint: { value: new THREE.Vector3(1, 1, 1) }, uSat: { value: 1 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
   fragmentShader: `
-    uniform sampler2D tDiffuse; uniform float uTime; uniform float uWobble; uniform float uNight; varying vec2 vUv;
+    uniform sampler2D tDiffuse; uniform float uTime; uniform float uWobble; uniform float uNight; uniform float uFlash; uniform vec3 uTint; uniform float uSat; varying vec2 vUv;
     void main() {
       vec2 uv = vUv;
       uv.x += sin(uv.y * 18.0 + uTime * 1.3) * 0.0006 * uWobble;
@@ -142,11 +144,13 @@ const underwater = new ShaderPass({
       float n = fract(sin(dot(px, vec2(12.9898, 78.233))) * 43758.5453);
       c *= 0.975 + n * 0.04;
       float l = dot(c, vec3(0.299, 0.587, 0.114));
-      c = mix(vec3(l), c, 1.32);
+      c = mix(vec3(l), c, 1.32 * uSat);
+      c *= uTint; // Stimmung der Jahreszeit / des Festes (js/season.js)
       vec2 q = vUv - 0.5;
       float vig = 1.0 - dot(q, q) * 0.9;
       c *= mix(0.86 - uNight * 0.24, 1.0, smoothstep(0.0, 1.0, vig));
       c *= mix(vec3(1.0), vec3(0.82, 0.92, 1.12), uNight); // nachts kühler
+      c = mix(c, c * 1.5 + vec3(0.06, 0.08, 0.12), uFlash * 0.6); // Blitz (Gewitter)
       // Sättigung oben kann Farbkanäle unter 0 drücken → später pow() im OutputPass = ungültiger Wert
       gl_FragColor = vec4(max(c, 0.0), 1.0);
     }`,
@@ -244,16 +248,9 @@ function panByKeys(dt) {
 }
 
 /* ---------- Saison & Tageszeit ---------- */
-// Testen: ?saison=winter|halloween|keine  und  ?zeit=22 (Uhrzeit 0–24)
-function seasonFor(d = today()) {
-  const forced = params.get('saison');
-  if (forced) return forced === 'keine' ? null : forced;
-  const m = d.getMonth() + 1, day = d.getDate();
-  if (m === 12 || (m === 1 && day <= 6)) return 'winter';
-  if ((m === 10 && day >= 15) || (m === 11 && day <= 2)) return 'halloween';
-  return null;
-}
-const SEASON = seasonFor();
+// Saison und Advent: siehe js/season.js. Uhrzeit testen: ?zeit=22 (0–24)
+const { season: SEASON, advent: ADVENT, love: LOVE, theme: THEME } = window.SeaSeason;
+window.SeaSeason.showChip($('theme-chip')); // Schild „🎄 Weihnachten“ oben links
 let forcedHour = params.has('zeit') ? parseFloat(params.get('zeit')) : null;
 function hourNow() {
   if (forcedHour !== null && !Number.isNaN(forcedHour)) return forcedHour;
@@ -267,14 +264,34 @@ function dayPhase(h) {
   return { night, dusk: Math.min(1, dusk) };
 }
 
+/** Spruchband im Meer (nur bei Festen, nicht im Fasching), z. B. „Frohe Weihnachten!“ – an Silvester schon mit dem neuen Jahr. */
+function bannerText() {
+  if (!['advent', 'nikolaus', 'xmas', 'newyear', 'valentine', 'easter', 'halloween'].includes(THEME)) return null;
+  const d = today();
+  return tr(`banner.${THEME}`, { year: d.getFullYear() + (d.getMonth() === 11 ? 1 : 0) });
+}
 LOAD.set(55, tr('load.reef'));
 await tick();
 // in Abschnitten bauen: nach spätestens ~25 ms kurz Luft holen (sonst friert die Lade-Animation ein)
 let buildMark = performance.now();
-const ocean = await buildOcean(scene, renderer, camera, { season: SEASON }, async () => {
+const ocean = await buildOcean(scene, renderer, camera, {
+  season: SEASON, advent: ADVENT, love: LOVE, theme: THEME, sand: window.SeaSeason.look?.sand, bannerText: bannerText(),
+}, async () => {
   if (performance.now() - buildMark > 25) { await tick(); buildMark = performance.now(); }
 });
 LOAD.set(72, tr('load.reefDone'));
+const FOG_DENSITY = scene.fog.density;
+// Wetter (weather.js): Regen, Nebel, Gewitter – bei einem Blitz erschrecken sich ein paar Krabben
+const weather = buildWeather(scene, camera, renderer, {
+  reduced: () => REDUCED,
+  season: SEASON,
+  onFlash() {
+    sound.thunder(0.7 + Math.random() * 1.6);
+    for (const c of crabs.values()) {
+      if (c.root.visible && Math.random() < 0.35 && c.root.position.distanceTo(controls.target) < 22) setTimeout(() => c.surprise(), 80 + Math.random() * 300);
+    }
+  },
+});
 await tick();
 
 function pointScale() {
@@ -312,22 +329,49 @@ resize();
 const C_DAY = new THREE.Color(0x4aaedb), C_NIGHT = new THREE.Color(0x0f2f5c), C_DUSK = new THREE.Color(0xd08a96);
 const SUN_DAY = new THREE.Color(0xfff1d6), MOON = new THREE.Color(0xa8c0ff), SUN_DUSK = new THREE.Color(0xffb08a);
 const HEMI_DAY = new THREE.Color(0xe2f8ff), HEMI_NIGHT = new THREE.Color(0x6f8fd6);
+// Grundwerte der Tageszeit; das Wetter rechnet jedes Bild darauf auf (applyWeather)
+const envBase = { fog: new THREE.Color(0x4aaedb), hemi: 0.95, sun: 2.8, night: 0, exposure: 1 };
+// Stimmung je Thema (js/season.js): andere Wasserfarbe, Farbstich und Sättigung – nachts etwas schwächer
+const LOOK = window.SeaSeason.look;
+if (LOOK) {
+  C_DAY.set(LOOK.fog);
+  C_NIGHT.lerp(new THREE.Color(LOOK.fog).multiplyScalar(0.32), 0.45);
+  underwater.uniforms.uTint.value.set(...LOOK.tint);
+  underwater.uniforms.uSat.value = LOOK.sat;
+}
+const greyFog = new THREE.Color(), FLASH_C = new THREE.Color(0xdde8ff);
 function applyEnv() {
   const { night, dusk } = dayPhase(hourNow());
   ctx.night = night;
-  WORLD.fogColor.copy(C_DAY).lerp(C_NIGHT, night).lerp(C_DUSK, dusk * 0.3);
-  scene.fog.color.copy(WORLD.fogColor);
-  scene.background.copy(WORLD.fogColor);
-  hemi.intensity = 0.95 - night * 0.55;
+  envBase.night = night;
+  envBase.fog.copy(C_DAY).lerp(C_NIGHT, night).lerp(C_DUSK, dusk * 0.3);
+  envBase.hemi = 0.95 - night * 0.55;
   hemi.color.copy(HEMI_DAY).lerp(HEMI_NIGHT, night);
-  sun.intensity = 2.8 - night * 2.0;
+  envBase.sun = 2.8 - night * 2.0;
   sun.color.copy(SUN_DAY).lerp(MOON, night).lerp(SUN_DUSK, dusk * 0.45);
-  renderer.toneMappingExposure = 1.0 - night * 0.1;
+  envBase.exposure = 1.0 - night * 0.1;
   bloom.strength = 0.22 + night * 0.4;
   bloom.threshold = BLOOM_T - night * 0.25;
   underwater.uniforms.uNight.value = night;
   ocean.setEnv(night, dusk);
   document.documentElement.dataset.night = night > 0.5 ? '1' : '0';
+  applyWeather();
+}
+/** Wetter auf Nebel, Licht und Himmel anwenden (jedes Bild; kostet fast nichts). */
+function applyWeather() {
+  const w = weather.lv;
+  const gloom = Math.min(1, w.rain * 0.45 + w.fog * 0.3 + w.storm * 0.65);
+  const f = envBase.fog, l = (f.r + f.g + f.b) / 3;
+  greyFog.setRGB(l * 1.02, l * 1.08, l * 1.1).multiplyScalar(1 + w.fog * 0.25 * (1 - envBase.night)); // Nebel: grauer und etwas heller
+  WORLD.fogColor.copy(f).lerp(greyFog, w.fog * 0.55 + w.rain * 0.3).multiplyScalar(1 - w.storm * 0.42 - w.rain * 0.08).lerp(FLASH_C, w.flash * 0.3);
+  scene.fog.color.copy(WORLD.fogColor);
+  scene.background.copy(WORLD.fogColor);
+  scene.fog.density = FOG_DENSITY * (1 + w.fog * 1.6 + w.rain * 0.3 + w.storm * 0.4);
+  sun.intensity = envBase.sun * (1 - gloom * 0.6) + w.flash * 2.2;
+  hemi.intensity = envBase.hemi * (1 - gloom * 0.25) + w.flash * 0.9;
+  renderer.toneMappingExposure = envBase.exposure * (1 - w.storm * 0.14 - w.rain * 0.04) + w.flash * 0.25;
+  underwater.uniforms.uFlash.value = w.flash;
+  ocean.setWeather(w);
 }
 
 /* =========================================================
@@ -382,6 +426,7 @@ const ctx = {
   growthOf: growth,
   bubbles: ocean.bubbles,
   season: SEASON,
+  love: LOVE,
   night: 0,
   isFree(x, z, r) {
     return ocean.obstacles.every((o) => Math.hypot(o.x - x, o.z - z) > o.r + r) && !inRoomZone(x, z, r * 0.5);
@@ -461,6 +506,44 @@ const ctx = {
 
 applyEnv();
 setInterval(applyEnv, 30_000);
+
+/* ---------- Spielen: Futter streuen, Ball werfen (play.js) ---------- */
+const play = createPlay({
+  scene, camera, crabs, obstacles: ocean.obstacles, bubbles: ocean.bubbles, sound,
+  isSelected: (c) => c === selected, reduced: () => REDUCED,
+});
+let playMode = null; // null | 'food' | 'ball'
+const playBtn = $('play-btn'), playBar = $('play-bar');
+function setPlayKind(kind) {
+  playMode = kind;
+  for (const b of playBar.querySelectorAll('[data-play]')) b.setAttribute('aria-checked', String(b.dataset.play === kind));
+  $('play-hint').textContent = tr(kind === 'ball' ? 'play.hintBall' : 'play.hintFood');
+}
+function setPlay(on, kind = playMode || 'food') {
+  if (on) setPlayKind(kind); else playMode = null;
+  playBtn.setAttribute('aria-pressed', String(on));
+  playBar.classList.toggle('hidden', !on);
+  document.body.classList.toggle('playing', on);
+  if (on) { if (selected) select(null); $('hint').style.opacity = 0; }
+}
+playBtn.addEventListener('click', () => setPlay(!playMode));
+$('play-done').addEventListener('click', () => { setPlay(false); playBtn.focus(); });
+playBar.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('[data-play]'); if (b) setPlayKind(b.dataset.play); });
+playBar.querySelector('.seg').addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  e.preventDefault();
+  const next = playMode === 'ball' ? 'food' : 'ball';
+  setPlayKind(next);
+  playBar.querySelector(`[data-play="${next}"]`).focus();
+});
+addEventListener('keydown', (e) => { if (e.key === 'Escape' && playMode && !settings.isOpen() && !albumOpen()) setPlay(false); });
+/** Futter oder Ball an dieser Bodenstelle (innerhalb der Krabbenwiese). */
+function playAt(p) {
+  const d = Math.hypot(p.x, p.z), max = WORLD.crabRadius + 1;
+  if (d > max) { p.x *= max / d; p.z *= max / d; }
+  p.y = heightAt(p.x, p.z);
+  return playMode === 'ball' ? play.throwBall(p) : play.feed(p);
+}
 
 // Einfaches Raster für Nachbarsuche
 const GRID = 2.5;
@@ -673,12 +756,18 @@ function updateCrabOfDay() {
   chip.classList.remove('hidden');
 }
 $('cotd').addEventListener('click', () => focusCrab(crabOfDay));
-let dayKey = todayKey();
+let dayKey = todayKey(), reloadArmed = false;
 setInterval(() => {
   if (todayKey() === dayKey) return;
   dayKey = todayKey();
   updateCrabOfDay();
   for (const c of crabs.values()) c.setBirthday(birthdayYears(c.data) > 0);
+  // Neue Saison oder neue Adventkerze: neu laden, sobald die Seite gerade nicht angeschaut wird
+  if (!reloadArmed && !window.SeaSeason.off && (seasonFor() !== SEASON || adventCandles() !== ADVENT || (SEASON === 'carnival' && isValentine() !== LOVE))) {
+    reloadArmed = true;
+    if (document.hidden) location.reload();
+    else document.addEventListener('visibilitychange', () => { if (document.hidden) location.reload(); });
+  }
 }, 60_000);
 
 /* ---------- Suche ---------- */
@@ -783,7 +872,7 @@ function growFields(crab) {
     $('card-variant').innerHTML = tr('card.variantLocked');
     return;
   }
-  $('card-hat').textContent = (hatName[d.hat] || d.hat) + (crab.seasonHat ? tr('card.season', { hat: tr(crab.seasonHat === 'santa' ? 'season.santa' : 'season.witch') }) : '');
+  $('card-hat').textContent = (hatName[d.hat] || d.hat) + (crab.seasonHat ? tr('card.season', { hat: tr(`season.${crab.seasonHat}`) }) : '');
   $('card-variant').textContent = Number.isInteger(d.variant) ? tr('card.variantNr', { v: d.variant, label: variantLabel(tier, d.variant) }) : '–';
 }
 
@@ -970,6 +1059,7 @@ canvas.addEventListener('pointerup', (e) => {
   const isTouch = e.pointerType === 'touch';
   if (isTouch ? moved > TOUCH.TAP_PX || held > TOUCH.TAP_MS || touch.multi : moved > 6) return;
   if (fly?.intro) { fly.t = Math.max(fly.t, 1); return; } // Tippen überspringt den Tauchflug
+  if (playMode) { const p = groundAt(e); if (p) playAt(p); return; } // Spielen: jedes Tippen streut Futter / wirft den Ball
   const crab = pickAt(e) || (isTouch ? pickNear(e, TOUCH.TAP_NEAR_PX) : null);
   if (crab) { lastTap = null; focusCrab(crab); sound.bubble(1); return; }
   if (hitChest(e)) { lastTap = null; openChest(); return; }
@@ -1065,7 +1155,7 @@ canvas.addEventListener('pointermove', (e) => {
   if (hovered && hovered !== crab) hovered.labelBoost = 0;
   hovered = crab;
   if (crab) crab.labelBoost = 1;
-  canvas.style.cursor = crab || hitChest(e) ? 'pointer' : '';
+  canvas.style.cursor = playMode ? 'crosshair' : crab || hitChest(e) ? 'pointer' : '';
 });
 
 /* =========================================================
@@ -1643,7 +1733,7 @@ addEventListener('wheel', hurryIntro, { passive: true });
 addEventListener('keydown', hurryIntro);
 
 const clock = new THREE.Clock();
-let first = true;
+let first = true, rainSoundT = 0, krampusT = 0;
 const tmp = new THREE.Vector3(), lastFollow = new THREE.Vector3();
 
 function frame() {
@@ -1657,6 +1747,19 @@ function frame() {
 
   rebuildGrid();
   ocean.update(dt, t);
+  weather.update(dt, t, controls.target, realNow());
+  applyWeather();
+  if ((rainSoundT -= dt) <= 0) { rainSoundT = 0.5; sound.setRain(weather.lv.rain); }
+  play.update(dt, t);
+  // Krampus (Nikolaus-Zeit): Krabben, an denen er vorbeistapft, erschrecken sich
+  if (seasonal.krampus && (krampusT -= dt) <= 0) {
+    krampusT = 0.4;
+    for (const c of crabs.values()) {
+      if (!c.root.visible || c.krampusCd > t || Math.hypot(c.x - seasonal.krampus.x, c.z - seasonal.krampus.z) > 2.2) continue;
+      c.krampusCd = t + 12;
+      c.surprise();
+    }
+  }
   updateEgg(dt, t);
   const shadowDist = (crabs.size > 300 ? 12 : crabs.size > 120 ? 20 : 1e9) * quality.shadowK;
   for (const c of crabs.values()) {
@@ -1806,6 +1909,7 @@ function applyQualityLevel(level, high = false) {
   maxPixelRatio = high ? Math.min(devicePixelRatio, 2) : level === 0 ? BASE_PR : level === 3 ? 1 : Math.max(1, BASE_PR * 0.75);
   quality.bloomOk = level < 2;
   quality.shadowK = [1, 1, 0.5, 0.3][level];
+  weather.density = [1, 1, 0.7, 0.45][level]; // weniger Regentropfen auf schwachen Geräten
   const map = high ? 2048 : level === 3 ? 1024 : BASE_MAP;
   if (sun.shadow.mapSize.x !== map) { sun.shadow.mapSize.set(map, map); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   bloom.enabled = quality.bloomOk && S.bloom;
@@ -1846,6 +1950,9 @@ settings.onChange('camSpeed', (v) => {
 settings.onChange('theme', (v) => {
   if (v === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = v;
 });
+settings.onChange('weather', (on) => { weather.enabled = on; });
+// Saison-Deko an/aus: das Meer wird beim Laden gebaut, also neu laden
+settings.onChange('seasons', (on) => { if (on === window.SeaSeason.off) location.reload(); }, false);
 for (const [k, cls] of [['hints', 'no-hints'], ['legend', 'no-legend'], ['newest', 'no-newest']]) {
   settings.onChange(k, (on) => document.body.classList.toggle(cls, !on));
 }
@@ -1931,7 +2038,7 @@ if (params.get('diag') === '1') {
 window.__sea = {
   crabs, camera, controls, touch, focusCrab, scene, renderer, sync: syncCrabs, ocean, quality, sound,
   get crabOfDay() { return crabOfDay; }, get reduced() { return REDUCED; }, get selected() { return selected; }, openChest, chooseLabels,
-  albumOpen, albumGo, closeAlbum, season: SEASON, get night() { return ctx.night; }, setHour(h) { forcedHour = h; applyEnv(); },
+  albumOpen, albumGo, closeAlbum, season: SEASON, seasonFor, adventCandles, weather, play, setPlay, playAt, get playMode() { return playMode; }, get night() { return ctx.night; }, setHour(h) { forcedHour = h; applyEnv(); },
   inRoomZone, makeRoom, tradingCardOpen, closeTradingCard,
   setMine, mineCrab, startWaiting, stopWaiting, reveal, openJoin, get waitFor() { return waitFor; }, get coachStep() { return coachStep; },
   get fly() { return fly; }, msaa, gpuName, diag, today, birthdayYears, growth, checkGrowth, albumNews,

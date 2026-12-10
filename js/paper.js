@@ -805,4 +805,399 @@ export function drawGhost(rng) {
   }, { rng, outline: 6, thick: 3 });
 }
 
+/** Papierblume (Frühling): kind 'tulip' oder 'daisy'. */
+export function drawFlower(rng, color, kind = 'daisy') {
+  const W = 120, H = 230;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2, top = kind === 'tulip' ? 62 : 58;
+    ctx.strokeStyle = '#3f9b4a'; ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(cx, H - 4); ctx.quadraticCurveTo(cx + (rng() - 0.5) * 24, (H + top) / 2, cx, top + 10); ctx.stroke();
+    ctx.fillStyle = '#56b85e';
+    ctx.beginPath(); ctx.ellipse(cx - 22, H - 60, 24, 9, -0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 22, H - 90, 22, 8, 0.6, 0, Math.PI * 2); ctx.fill();
+    if (kind === 'tulip') {
+      ctx.fillStyle = css(color);
+      ctx.beginPath(); ctx.moveTo(cx - 34, top - 40); ctx.lineTo(cx - 17, top - 14); ctx.lineTo(cx, top - 44); ctx.lineTo(cx + 17, top - 14); ctx.lineTo(cx + 34, top - 40);
+      ctx.quadraticCurveTo(cx + 40, top + 22, cx, top + 24); ctx.quadraticCurveTo(cx - 40, top + 22, cx - 34, top - 40); ctx.fill();
+      ctx.fillStyle = css(color, 0.3);
+      ctx.beginPath(); ctx.ellipse(cx - 12, top, 7, 16, 0.2, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.fillStyle = css(color);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * 26, top + Math.sin(a) * 26, 18, 10, a, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#fcd34d'; circle(ctx, cx, top, 17);
+      ctx.fillStyle = '#f59e0b'; circle(ctx, cx + 5, top + 5, 7);
+    }
+  }, { rng, outline: 6, thick: 3 });
+}
+
+/** Bemaltes Osterei. */
+export function drawEasterEgg(rng, base, stripe, dot) {
+  const W = 90, H = 118;
+  return sticker(W, H, (ctx) => {
+    const egg = () => { ctx.beginPath(); ctx.ellipse(W / 2, H * 0.56, W / 2 - 2, H * 0.44, 0, 0, Math.PI * 2); };
+    ctx.fillStyle = css(base); egg(); ctx.fill();
+    ctx.save(); egg(); ctx.clip();
+    ctx.fillStyle = css(stripe);
+    const zig = (y) => { ctx.beginPath(); ctx.moveTo(0, y); for (let i = 0; i <= 6; i++) ctx.lineTo(i * W / 6, y + (i % 2 ? -9 : 0)); ctx.lineTo(W, y + 10); ctx.lineTo(0, y + 10); ctx.fill(); };
+    zig(H * 0.42); ctx.fillRect(0, H * 0.7, W, 8);
+    ctx.fillStyle = css(dot);
+    for (let i = 0; i < 5; i++) circle(ctx, 14 + i * 16, H * 0.28 + (i % 2) * 8, 4.5);
+    ctx.fillStyle = 'rgba(255,255,255,0.35)';
+    ctx.beginPath(); ctx.ellipse(W * 0.32, H * 0.3, 7, 15, 0.4, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }, { rng, outline: 5, thick: 3 });
+}
+
+/** Gestreifter Sonnenschirm (Sommer). */
+export function drawUmbrella(rng, c1, c2) {
+  const W = 260, H = 300;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2, top = 28, rim = 112;
+    ctx.fillStyle = '#d9c7a3'; ctx.fillRect(cx - 5, top, 10, H - top);
+    const n = 6;
+    for (let i = 0; i < n; i++) {
+      const x0 = (i / n) * W, x1 = ((i + 1) / n) * W;
+      ctx.fillStyle = css(i % 2 ? c2 : c1);
+      ctx.beginPath(); ctx.moveTo(cx, top); ctx.lineTo(x0, rim); ctx.quadraticCurveTo((x0 + x1) / 2, rim + 16, x1, rim); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = css(c1, -0.2); circle(ctx, cx, top - 2, 9);
+  }, { rng, outline: 7, thick: 3 });
+}
+
+/** Handtuch, flach ausgebreitet (wird auf den Boden gelegt). */
+export function drawTowel(rng, c1, c2) {
+  const W = 150, H = 260;
+  return sticker(W, H, (ctx) => {
+    ctx.fillStyle = css(c1); ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = css(c2);
+    for (let y = 18; y < H; y += 52) ctx.fillRect(0, y, W, 18);
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    for (let x = 6; x < W; x += 14) { ctx.fillRect(x, -6, 5, 8); ctx.fillRect(x, H - 2, 5, 8); }
+  }, { rng, outline: 0, thick: 0, grainK: 1 });
+}
+
+/** Kleine Sandburg mit Fähnchen. */
+export function drawSandcastle(rng) {
+  const W = 220, H = 190;
+  return sticker(W, H, (ctx) => {
+    const sand = '#e9c98b', dark = '#c9a565';
+    const tower = (x, w, h) => {
+      ctx.fillStyle = sand; ctx.fillRect(x, H - h, w, h);
+      for (let i = 0; i < 3; i++) ctx.fillRect(x + i * (w / 3) + 1, H - h - 12, w / 3 - 6, 12);
+      ctx.fillStyle = dark; ctx.fillRect(x + w / 2 - 6, H - h + 22, 12, 16);
+    };
+    tower(10, 56, 110); tower(W - 66, 56, 110);
+    ctx.fillStyle = sand; ctx.fillRect(56, H - 80, W - 112, 80);
+    tower(W / 2 - 36, 72, 150);
+    ctx.fillStyle = dark; ctx.beginPath(); ctx.arc(W / 2, H, 20, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#8a6a3a'; ctx.fillRect(W / 2 - 2, H - 186, 4, 36);
+    ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.moveTo(W / 2 + 2, H - 186); ctx.lineTo(W / 2 + 30, H - 177); ctx.lineTo(W / 2 + 2, H - 168); ctx.fill();
+  }, { rng, outline: 7, thick: 3 });
+}
+
+/** Schneemann aus Papier (Spätwinter). */
+export function drawSnowman(rng) {
+  const W = 170, H = 250;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2;
+    ctx.fillStyle = '#f8fbff';
+    circle(ctx, cx, H - 52, 52); circle(ctx, cx, H - 132, 40); circle(ctx, cx, H - 192, 30);
+    ctx.fillStyle = '#dbe7f3';
+    ctx.beginPath(); ctx.ellipse(cx + 18, H - 40, 26, 34, 0.3, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f8fbff'; circle(ctx, cx - 6, H - 58, 40);
+    // Schal
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(cx - 34, H - 166, 68, 13); ctx.fillRect(cx + 10, H - 160, 14, 40);
+    ctx.fillStyle = '#fde047'; ctx.fillRect(cx + 10, H - 136, 14, 5);
+    // Augen, Karottennase, Knöpfe
+    ctx.fillStyle = '#26262b'; circle(ctx, cx - 10, H - 200, 4.5); circle(ctx, cx + 10, H - 200, 4.5);
+    for (let i = 0; i < 3; i++) circle(ctx, cx, H - 142 + i * 16 + (i ? 4 : 0), 4.5);
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.moveTo(cx - 2, H - 194); ctx.lineTo(cx + 26, H - 188); ctx.lineTo(cx - 2, H - 184); ctx.fill();
+    // Ast-Arme
+    ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    line(ctx, cx - 36, H - 136, cx - 74, H - 160); line(ctx, cx - 62, H - 153, cx - 66, H - 172);
+    line(ctx, cx + 36, H - 136, cx + 74, H - 150); line(ctx, cx + 62, H - 146, cx + 70, H - 164);
+    // Hut
+    ctx.fillStyle = '#26262b'; ctx.fillRect(cx - 32, H - 222, 64, 8); ctx.fillRect(cx - 21, H - 250, 42, 30);
+    ctx.fillStyle = '#3b82f6'; ctx.fillRect(cx - 21, H - 228, 42, 6);
+  }, { rng, outline: 7, thick: 3 });
+}
+
+/** Laubhaufen (Herbst). */
+export function drawLeafPile(rng) {
+  const W = 220, H = 110;
+  const cols = ['#f97316', '#ea580c', '#dc2626', '#facc15', '#b45309', '#f59e0b'];
+  return sticker(W, H, (ctx) => {
+    const leaf = (x, y, r, a, c) => {
+      ctx.save(); ctx.translate(x, y); ctx.rotate(a);
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.moveTo(-r, 0); ctx.quadraticCurveTo(0, -r * 0.75, r, 0); ctx.quadraticCurveTo(0, r * 0.75, -r, 0); ctx.fill();
+      ctx.strokeStyle = 'rgba(90,40,10,0.45)'; ctx.lineWidth = 2; line(ctx, -r * 0.9, 0, r * 0.8, 0);
+      ctx.restore();
+    };
+    for (let i = 0; i < 46; i++) {
+      const t = rng(), x = 18 + t * (W - 36);
+      const top = H - 14 - Math.sin(t * Math.PI) * (H - 34);
+      const y = top + rng() * (H - 14 - top);
+      leaf(x, y, range(rng, 13, 22), rng() * Math.PI, cols[Math.floor(rng() * cols.length)]);
+    }
+  }, { rng, outline: 6, thick: 3 });
+}
+
+/** Luftschlange, die sich im Sand ringelt (Fasching). */
+export function drawStreamer(rng, color) {
+  const W = 200, H = 90;
+  return sticker(W, H, (ctx) => {
+    ctx.strokeStyle = css(color); ctx.lineWidth = 9; ctx.lineCap = 'round';
+    ctx.beginPath();
+    const loops = 4 + Math.floor(rng() * 2);
+    for (let i = 0; i <= 120; i++) {
+      const t = i / 120, a = t * loops * Math.PI * 2;
+      const x = 14 + t * (W - 40) + Math.cos(a) * 16, y = H / 2 + Math.sin(a) * 24 + Math.sin(t * 5) * 6;
+      i ? ctx.lineTo(x, y) : ctx.moveTo(x, y);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = css(color, 0.45); ctx.lineWidth = 3; ctx.stroke();
+  }, { rng, outline: 5, thick: 3 });
+}
+
+/** Herz auf einem Stab (Valentinstag). */
+export function drawHeartStick(rng, color) {
+  const W = 110, H = 220;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2;
+    ctx.fillStyle = '#d9c7a3'; ctx.fillRect(cx - 4, 80, 8, H - 80);
+    const heart = (y, s, c) => {
+      ctx.fillStyle = c;
+      ctx.beginPath(); ctx.moveTo(cx, y + s * 0.9);
+      ctx.bezierCurveTo(cx - s * 1.3, y + s * 0.1, cx - s * 0.7, y - s * 0.9, cx, y - s * 0.35);
+      ctx.bezierCurveTo(cx + s * 0.7, y - s * 0.9, cx + s * 1.3, y + s * 0.1, cx, y + s * 0.9);
+      ctx.fill();
+    };
+    heart(56, 50, css(color));
+    heart(52, 24, css(color, 0.35));
+  }, { rng, outline: 6, thick: 3 });
+}
+
+/** Faschings-Luftballon an einer Schnur. */
+export function drawBalloon(rng, color) {
+  const W = 90, H = 220;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2;
+    ctx.strokeStyle = 'rgba(255,255,255,0.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(cx, 112); ctx.bezierCurveTo(cx - 14, 150, cx + 14, 180, cx, H); ctx.stroke();
+    ctx.fillStyle = css(color);
+    ctx.beginPath(); ctx.ellipse(cx, 56, 40, 52, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx - 7, 112); ctx.lineTo(cx + 7, 112); ctx.lineTo(cx, 104); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.beginPath(); ctx.ellipse(cx - 14, 36, 8, 16, 0.4, 0, Math.PI * 2); ctx.fill();
+  }, { rng, outline: 5, thick: 3 });
+}
+
+/** Kleiner, freundlicher Krampus mit Hörnern, Zunge und Rute (Nikolaus/Krampus). */
+export function drawKrampus(rng) {
+  const W = 170, H = 250;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2;
+    // Rute
+    ctx.strokeStyle = '#7c4a24'; ctx.lineWidth = 4; ctx.lineCap = 'round';
+    for (let i = 0; i < 5; i++) line(ctx, W - 30, 150, W - 10 + (i - 2) * 6, 60 + i * 4);
+    // Beine und Hufe
+    ctx.fillStyle = '#3b2a20'; ctx.fillRect(cx - 34, H - 52, 24, 44); ctx.fillRect(cx + 10, H - 52, 24, 44);
+    ctx.fillStyle = '#1c1410'; ctx.fillRect(cx - 38, H - 12, 30, 12); ctx.fillRect(cx + 8, H - 12, 30, 12);
+    // zotteliger Körper
+    ctx.fillStyle = '#4a3426';
+    ctx.beginPath(); ctx.ellipse(cx, H - 100, 52, 64, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#5c4232';
+    for (let i = 0; i < 14; i++) {
+      const x = cx - 46 + i * 7, y = H - 44 + (i % 2) * 6;
+      ctx.beginPath(); ctx.moveTo(x - 6, y - 12); ctx.lineTo(x, y + 4); ctx.lineTo(x + 6, y - 12); ctx.fill();
+    }
+    // Arme
+    ctx.fillStyle = '#4a3426';
+    ctx.beginPath(); ctx.ellipse(cx - 52, H - 110, 14, 32, 0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(cx + 50, H - 108, 14, 30, -0.7, 0, Math.PI * 2); ctx.fill();
+    // Kopf
+    ctx.fillStyle = '#3b2a20'; circle(ctx, cx, H - 172, 40);
+    ctx.fillStyle = '#c2410c';
+    ctx.beginPath(); ctx.ellipse(cx, H - 160, 26, 22, 0, 0, Math.PI * 2); ctx.fill();
+    // Hörner
+    ctx.fillStyle = '#e7dcc4';
+    ctx.beginPath(); ctx.moveTo(cx - 30, H - 196); ctx.quadraticCurveTo(cx - 58, H - 230, cx - 40, H - 250); ctx.quadraticCurveTo(cx - 40, H - 222, cx - 16, H - 206); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(cx + 30, H - 196); ctx.quadraticCurveTo(cx + 58, H - 230, cx + 40, H - 250); ctx.quadraticCurveTo(cx + 40, H - 222, cx + 16, H - 206); ctx.fill();
+    // Augen, Zunge
+    ctx.fillStyle = '#fde047'; circle(ctx, cx - 14, H - 178, 8); circle(ctx, cx + 14, H - 178, 8);
+    ctx.fillStyle = '#1c1410'; circle(ctx, cx - 13, H - 177, 3.5); circle(ctx, cx + 15, H - 177, 3.5);
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.moveTo(cx - 8, H - 152); ctx.quadraticCurveTo(cx - 4, H - 118, cx + 6, H - 124); ctx.quadraticCurveTo(cx + 10, H - 140, cx + 8, H - 152); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.fillRect(cx - 14, H - 156, 6, 7); ctx.fillRect(cx + 8, H - 156, 6, 7);
+  }, { rng, outline: 7, thick: 3 });
+}
+
+/** Nikolaus-Sack mit Geschenken, Äpfeln und Nüssen. */
+export function drawSack(rng) {
+  const W = 200, H = 180;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2;
+    // Geschenke schauen oben heraus
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(cx - 52, 18, 40, 44);
+    ctx.fillStyle = '#facc15'; ctx.fillRect(cx - 36, 18, 8, 44);
+    ctx.fillStyle = '#3b82f6'; ctx.fillRect(cx + 8, 4, 44, 56);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(cx + 26, 4, 8, 56);
+    ctx.fillStyle = '#dc2626'; circle(ctx, cx - 2, 46, 15);
+    ctx.fillStyle = '#16a34a'; ctx.fillRect(cx - 3, 28, 4, 8);
+    // Sack
+    ctx.fillStyle = '#b08455';
+    ctx.beginPath(); ctx.moveTo(cx - 70, 58); ctx.quadraticCurveTo(cx - 100, H - 10, cx - 50, H);
+    ctx.lineTo(cx + 50, H); ctx.quadraticCurveTo(cx + 100, H - 10, cx + 70, 58); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#c99b66';
+    ctx.beginPath(); ctx.ellipse(cx - 24, 110, 18, 40, 0.2, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#8a6239'; ctx.fillRect(cx - 74, 54, 148, 12);
+    ctx.fillStyle = '#7c2d12'; ctx.fillRect(cx - 74, 58, 148, 4);
+    // Flicken
+    ctx.fillStyle = '#d6b183'; ctx.fillRect(cx + 26, 112, 26, 22);
+    ctx.strokeStyle = '#7c5a36'; ctx.lineWidth = 2; ctx.strokeRect(cx + 26, 112, 26, 22);
+  }, { rng, outline: 7, thick: 3 });
+}
+
+/** Adventskranz von oben (liegt flach im Sand). */
+export function drawWreath(rng) {
+  const W = 260, H = 260;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2, cy = H / 2;
+    for (let i = 0; i < 70; i++) {
+      const a = rng() * Math.PI * 2, r = range(rng, 82, 118);
+      ctx.fillStyle = rng() < 0.5 ? '#166534' : rng() < 0.5 ? '#15803d' : '#22863a';
+      ctx.save(); ctx.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r); ctx.rotate(a + range(rng, -0.6, 0.6));
+      ctx.beginPath(); ctx.ellipse(0, 0, 24, 9, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+    ctx.fillStyle = '#dc2626';
+    for (let i = 0; i < 16; i++) { const a = rng() * Math.PI * 2, r = range(rng, 86, 114); circle(ctx, cx + Math.cos(a) * r, cy + Math.sin(a) * r, 6); }
+    ctx.fillStyle = '#b45309';
+    for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + 0.3; ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * 100, cy + Math.sin(a) * 100, 9, 12, a, 0, Math.PI * 2); ctx.fill(); }
+    ctx.globalCompositeOperation = 'destination-out';
+    circle(ctx, cx, cy, 74);
+    ctx.globalCompositeOperation = 'source-over';
+  }, { rng, outline: 6, thick: 2 });
+}
+
+/** Kerze für den Adventskranz (die Flamme kommt extra dazu). */
+export function drawCandle(rng, color) {
+  const W = 50, H = 150;
+  return sticker(W, H, (ctx) => {
+    ctx.fillStyle = css(color); ctx.fillRect(4, 14, W - 8, H - 14);
+    ctx.fillStyle = css(color, 0.3); ctx.fillRect(10, 20, 8, H - 30);
+    ctx.fillStyle = css(color, -0.15); ctx.fillRect(W - 14, 14, 10, H - 14);
+    ctx.beginPath(); ctx.ellipse(W / 2, 14, (W - 8) / 2, 6, 0, 0, Math.PI * 2); ctx.fillStyle = css(color, 0.15); ctx.fill();
+    ctx.fillStyle = '#26262b'; ctx.fillRect(W / 2 - 1.5, 0, 3, 12);
+  }, { rng, outline: 5, thick: 2 });
+}
+
 export { pick };
+
+/* ---------- Kleinteile für Boden und Girlanden (Themen) ---------- */
+
+/** Einzelnes Blatt (Herbst), flach im Sand oder an der Girlande. */
+export function drawLeaf(rng, color) {
+  const W = 90, H = 56;
+  return sticker(W, H, (ctx) => {
+    ctx.fillStyle = css(color);
+    ctx.beginPath(); ctx.moveTo(6, H / 2); ctx.quadraticCurveTo(W / 2, -6, W - 6, H / 2); ctx.quadraticCurveTo(W / 2, H + 6, 6, H / 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(90,40,10,0.45)'; ctx.lineWidth = 3; line(ctx, 10, H / 2, W - 14, H / 2);
+    for (const x of [30, 46, 62]) { line(ctx, x, H / 2, x + 9, H / 2 - 12); line(ctx, x, H / 2, x + 9, H / 2 + 12); }
+  }, { rng, outline: 4, thick: 2 });
+}
+
+/** Konfetti-Schnipsel (Fasching, Silvester). */
+export function drawConfetto(rng, color) {
+  const W = 40, H = 22;
+  return sticker(W, H, (ctx) => { ctx.fillStyle = css(color); ctx.fillRect(0, 0, W, H); ctx.fillStyle = css(color, 0.3); ctx.fillRect(0, 0, W, 5); },
+    { rng, outline: 0, thick: 0, grainK: 0.5 });
+}
+
+/** Kleines Herz (Valentinstag). */
+export function drawHeart(rng, color) {
+  const W = 80, H = 72;
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2, y = 30, s = 34;
+    ctx.fillStyle = css(color);
+    ctx.beginPath(); ctx.moveTo(cx, y + s * 1.1);
+    ctx.bezierCurveTo(cx - s * 1.5, y + s * 0.1, cx - s * 0.8, y - s * 1.0, cx, y - s * 0.35);
+    ctx.bezierCurveTo(cx + s * 0.8, y - s * 1.0, cx + s * 1.5, y + s * 0.1, cx, y + s * 1.1);
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.4)';
+    ctx.beginPath(); ctx.ellipse(cx - 14, y - 6, 6, 10, 0.6, 0, Math.PI * 2); ctx.fill();
+  }, { rng, outline: 4, thick: 2 });
+}
+
+/** Wimpel für eine Girlande (Spitze unten). */
+export function drawPennant(rng, color) {
+  const W = 60, H = 76;
+  return sticker(W, H, (ctx) => {
+    ctx.fillStyle = css(color);
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(W, 0); ctx.lineTo(W / 2, H); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = css(color, 0.3); ctx.fillRect(0, 0, W, 8);
+  }, { rng, outline: 4, thick: 2 });
+}
+
+/** Spruchband zwischen zwei Stangen, z. B. „Frohe Weihnachten!“. */
+export function drawBanner(rng, text, { bg = 0xef4444, ink = '#fff8e7', pole = '#9a6a3c', accent = 0xfacc15 } = {}) {
+  const W = 760, H = 300, top = 30, bandH = 120;
+  return sticker(W, H, (ctx) => {
+    ctx.fillStyle = pole;
+    ctx.fillRect(18, 10, 22, H - 10); ctx.fillRect(W - 40, 10, 22, H - 10);
+    ctx.fillStyle = css(accent);
+    circle(ctx, 29, 14, 16); circle(ctx, W - 29, 14, 16);
+    // Band mit eingeschnittenen Enden
+    ctx.fillStyle = css(bg, -0.18);
+    for (const s of [-1, 1]) { // Enden hinter dem Band, mit Schwalbenschwanz
+      const x = s < 0 ? 64 : W - 64, o = top + 20;
+      ctx.beginPath(); ctx.moveTo(x, o); ctx.lineTo(x + s * 44, o); ctx.lineTo(x + s * 26, o + bandH / 2); ctx.lineTo(x + s * 44, o + bandH); ctx.lineTo(x, o + bandH); ctx.closePath(); ctx.fill();
+    }
+    ctx.fillStyle = css(bg);
+    ctx.beginPath(); ctx.moveTo(60, top); ctx.quadraticCurveTo(W / 2, top + 26, W - 60, top); ctx.lineTo(W - 60, top + bandH); ctx.quadraticCurveTo(W / 2, top + bandH + 26, 60, top + bandH); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = css(accent);
+    for (let x = 84; x < W - 70; x += 34) circle(ctx, x, top + 12 + Math.sin(((x - 60) / (W - 120)) * Math.PI) * 13, 5);
+    ctx.fillStyle = ink; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    let size = 78;
+    do { ctx.font = `900 ${size}px Nunito, system-ui, sans-serif`; size -= 2; } while (ctx.measureText(text).width > W - 170 && size > 30);
+    ctx.fillText(text, W / 2, top + bandH / 2 + 18);
+  }, { rng, outline: 8, thick: 4 });
+}
+
+/** Herbstbaum: brauner Stamm, runde Krone aus bunten Blättern. */
+export function drawAutumnTree(rng) {
+  const W = 300, H = 360;
+  const cols = ['#f97316', '#ea580c', '#dc2626', '#facc15', '#f59e0b', '#b45309'];
+  return sticker(W, H, (ctx) => {
+    const cx = W / 2;
+    ctx.fillStyle = '#7a4a24';
+    ctx.beginPath(); ctx.moveTo(cx - 22, H); ctx.lineTo(cx - 12, 170); ctx.lineTo(cx + 12, 170); ctx.lineTo(cx + 24, H); ctx.fill();
+    ctx.strokeStyle = '#7a4a24'; ctx.lineWidth = 12; ctx.lineCap = 'round';
+    line(ctx, cx - 4, 220, cx - 60, 160); line(ctx, cx + 4, 200, cx + 66, 150);
+    for (const [x, y, r, c] of [[cx, 110, 96, '#ea580c'], [cx - 72, 150, 62, '#dc2626'], [cx + 74, 146, 64, '#f59e0b'], [cx - 30, 70, 64, '#f97316'], [cx + 36, 72, 60, '#facc15']]) {
+      ctx.fillStyle = c; circle(ctx, x, y, r);
+    }
+    for (let i = 0; i < 60; i++) {
+      const a = rng() * Math.PI * 2, d = Math.sqrt(rng()) * 110;
+      ctx.fillStyle = cols[Math.floor(rng() * cols.length)];
+      ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * d * 1.15, 115 + Math.sin(a) * d * 0.8, 13, 8, rng() * 3, 0, Math.PI * 2); ctx.fill();
+    }
+  }, { rng, outline: 8, thick: 4 });
+}
+
+/** Kleine Blüte von oben (Frühling), flach im Sand. */
+export function drawBlossom(rng, color) {
+  const W = 70, H = 70;
+  return sticker(W, H, (ctx) => {
+    ctx.fillStyle = css(color);
+    for (let i = 0; i < 5; i++) {
+      const a = (i / 5) * Math.PI * 2;
+      ctx.beginPath(); ctx.ellipse(W / 2 + Math.cos(a) * 17, H / 2 + Math.sin(a) * 17, 15, 11, a, 0, Math.PI * 2); ctx.fill();
+    }
+    ctx.fillStyle = '#fcd34d'; circle(ctx, W / 2, H / 2, 10);
+  }, { rng, outline: 4, thick: 2 });
+}

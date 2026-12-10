@@ -131,6 +131,74 @@ const DEFS = {
     [3.4, 5.8, -0.9, 3.2, 1.0, 2.6, 0xdc2626],
     [5.4, 5.0, -1.0, 2.6, 2.4, 2.4, W],
   ],
+  // Frühling: Blumenkranz
+  flowers: () => [
+    [0, 0, 0, 11.2, 1.1, 7.6, 0x4ade80],
+    [-4.2, 0.5, 3.9, 2, 2, 0.3, 0xf472b6], [-4.2, 1.15, 4.1, 0.8, 0.8, 0.2, 0xfde047],
+    [-1.4, 0.8, 3.9, 2, 2, 0.3, 0xffffff], [-1.4, 1.45, 4.1, 0.8, 0.8, 0.2, 0xf59e0b],
+    [1.4, 0.6, 3.9, 2, 2, 0.3, 0xa78bfa], [1.4, 1.25, 4.1, 0.8, 0.8, 0.2, 0xfde047],
+    [4.2, 0.7, 3.9, 2, 2, 0.3, 0xfde047], [4.2, 1.35, 4.1, 0.8, 0.8, 0.2, 0xf97316],
+  ],
+  // Ostern: Hasenohren
+  bunny: () => [
+    [0, 0, 0, 10.4, 1, 7, 0xf9a8d4],
+    [-2.4, 1, 0, 2.4, 7.2, 1.2, W], [2.4, 1, 0, 2.4, 6.4, 1.2, W],
+    [-2.4, 2, 0.7, 1.1, 5.4, 0.2, 0xffb7c9], [2.4, 2, 0.7, 1.1, 4.6, 0.2, 0xffb7c9],
+  ],
+  // Sommer: Strohhut
+  sunhat: () => [
+    [0, 0, 0, 15.2, 0.9, 10.4, 0xf2d27a],
+    [0, 0.9, 0, 8.4, 2.6, 6.4, 0xe9c46a],
+    [0, 1.1, 3.25, 8.5, 0.9, 0.2, 0xef4444],
+    [3.2, 1.1, 3.4, 1.6, 1.4, 0.2, 0xfde047],
+  ],
+  // Silvester: spitzer Partyhut mit Punkten und Bommel
+  party: () => [
+    [0, 0, 0, 8.6, 1.6, 6.2, 0xec4899],
+    [0, 1.6, 0, 7, 1.6, 5, 0x8b5cf6],
+    [0, 3.2, 0, 5.2, 1.6, 3.8, 0xec4899],
+    [0, 4.8, 0, 3.4, 1.6, 2.6, 0x8b5cf6],
+    [0, 6.4, 0, 1.8, 1.4, 1.4, 0xec4899],
+    [0, 7.8, 0, 2.4, 2.0, 2.4, 0xfde047],
+    [-2.4, 0.4, 3.15, 0.9, 0.9, 0.2, 0xfde047], [2.2, 0.5, 3.15, 0.9, 0.9, 0.2, 0x4ade80],
+    [-0.8, 2.1, 2.55, 0.8, 0.8, 0.2, 0x4ade80], [1.2, 3.6, 1.95, 0.8, 0.8, 0.2, 0xfde047],
+  ],
+  // Nikolaus: Bischofsmütze
+  mitre: () => [
+    [0, 0, 0, 10.2, 1.4, 7.2, GOLD],
+    [0, 1.4, 0, 9.4, 2.4, 6.6, 0xdc2626],
+    [0, 3.8, 0, 8.2, 2.2, 5.8, 0xdc2626],
+    [0, 6.0, 0, 6.2, 1.8, 4.6, 0xdc2626],
+    [0, 7.8, 0, 3.6, 1.4, 3, 0xdc2626],
+    [0, 1.4, 3.4, 1.4, 7.4, 0.2, GOLD], [0, 4.6, 3.1, 4.6, 1.2, 0.2, GOLD],
+  ],
+  // Valentinstag: Haarreif mit zwei Herzen
+  hearts: () => [
+    [0, 0, 0, 10.4, 0.8, 1.4, 0xef4444],
+    [-2.6, 0.8, 0, 0.5, 3.2, 0.5, 0xef4444], [2.6, 0.8, 0, 0.5, 3.2, 0.5, 0xef4444],
+    [-3.2, 4.4, 0, 1.4, 1.4, 1, 0xf43f5e], [-2.0, 4.4, 0, 1.4, 1.4, 1, 0xf43f5e], [-2.6, 3.4, 0, 1.6, 1.2, 1, 0xf43f5e],
+    [2.0, 4.4, 0, 1.4, 1.4, 1, 0xf472b6], [3.2, 4.4, 0, 1.4, 1.4, 1, 0xf472b6], [2.6, 3.4, 0, 1.6, 1.2, 1, 0xf472b6],
+  ],
+  // Fasching: Narrenkappe mit Glöckchen
+  jester: () => [
+    [0, 0, 0, 12.2, 1.8, 7.6, 0xfacc15],
+    [-3.2, 1.8, 0, 5.2, 2.2, 5.6, 0xef4444], [3.2, 1.8, 0, 5.2, 2.2, 5.6, 0x22c55e],
+    [-5.4, 4.0, 0, 3.4, 1.6, 3.6, 0xef4444], [5.4, 4.0, 0, 3.4, 1.6, 3.6, 0x22c55e],
+    [-7.6, 5.0, 0, 2.4, 1.4, 2.4, 0xef4444], [7.6, 5.0, 0, 2.4, 1.4, 2.4, 0x22c55e],
+    [-9.0, 4.0, 0, 1.6, 1.6, 1.6, GOLD], [9.0, 4.0, 0, 1.6, 1.6, 1.6, GOLD],
+    [0, 1.8, 0, 1.6, 2.6, 1.6, 0x3b82f6], [0, 4.4, 0, 1.6, 1.6, 1.6, GOLD],
+    [-2.4, 0.4, 3.85, 1, 1, 0.2, 0xef4444], [2.4, 0.4, 3.85, 1, 1, 0.2, 0x22c55e],
+  ],
+  // Herbst: großes buntes Blatt mit Stiel
+  leaf: () => [
+    [0, 0, 0, 1.0, 2.0, 1.0, 0x92400e],
+    [0, 2.0, 0, 3.6, 1.2, 1, 0xf97316],
+    [0, 3.2, 0, 5.6, 1.6, 1, 0xf97316],
+    [0, 4.8, 0, 4.8, 1.6, 1, 0xea580c],
+    [0, 6.4, 0, 3.0, 1.4, 1, 0xdc2626],
+    [0, 7.8, 0, 1.2, 1.0, 1, 0xdc2626],
+    [0, 2.4, 0.55, 0.4, 5.6, 0.2, 0xfde68a],
+  ],
   witch: () => [
     [0, 0, 0, 14.4, 0.9, 10, 0x2e1f47],
     [0, 0.9, 0, 8, 0.9, 6.4, 0xf97316],
@@ -174,9 +242,75 @@ function rectSticker(parts, outline = 7) {
   return { stk, t: toTexture(stk.canvas), minX, maxX, minY, maxY };
 }
 
+/** Runde Hüte: mit Pfaden gemalt statt aus Kästchen. Box in Krabben-Pixeln, y = 0 ist die Körper-Oberkante. */
+function drawnSticker(minX, maxX, minY, maxY, draw) {
+  const stk = sticker((maxX - minX) * P, (maxY - minY) * P, (ctx) => {
+    ctx.save();
+    ctx.translate(-minX * P, maxY * P);
+    ctx.scale(P, -P); // ab hier: x nach rechts, y nach oben, in Krabben-Pixeln
+    draw(ctx);
+    ctx.restore();
+  }, { outline: 7, thick: 3 });
+  return { stk, t: toTexture(stk.canvas), minX, maxX, minY, maxY };
+}
+
+const DRAWN = {
+  // Krampus: zwei gebogene Hörner mit Rillen auf einem Fellband
+  horns: () => drawnSticker(-8, 8, 0, 8.6, (ctx) => {
+    for (const s of [-1, 1]) {
+      const horn = new Path2D();
+      horn.moveTo(s * 5.4, 1.0);
+      horn.bezierCurveTo(s * 7.6, 2.0, s * 7.8, 5.8, s * 5.6, 8.4);
+      horn.bezierCurveTo(s * 5.9, 5.6, s * 5.0, 2.9, s * 2.4, 1.0);
+      horn.closePath();
+      const g = ctx.createLinearGradient(0, 1, 0, 8.4);
+      g.addColorStop(0, '#efe3c6'); g.addColorStop(0.55, '#c8ad7f'); g.addColorStop(0.82, '#7a5c40'); g.addColorStop(1, '#3b2a20');
+      ctx.fillStyle = g;
+      ctx.fill(horn);
+      ctx.save();
+      ctx.clip(horn);
+      ctx.strokeStyle = 'rgba(80,55,35,0.35)'; ctx.lineWidth = 0.22;
+      for (const y of [2.3, 3.4, 4.5, 5.6, 6.6]) {
+        ctx.beginPath(); ctx.moveTo(s * 2, y - 0.7); ctx.quadraticCurveTo(s * 5, y + 0.3, s * 8.5, y + 0.1); ctx.stroke();
+      }
+      ctx.fillStyle = 'rgba(255,255,255,0.25)'; // Glanz an der Außenkante
+      ctx.beginPath(); ctx.ellipse(s * 6.4, 3.6, 0.35, 1.6, s * 0.2, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+    // Fellband mit zotteliger Oberkante
+    ctx.fillStyle = '#4a3426';
+    ctx.beginPath(); ctx.roundRect(-6, 0, 12, 1.5, 0.6); ctx.fill();
+    for (let i = 0; i < 9; i++) {
+      ctx.fillStyle = i % 2 ? '#5c4232' : '#3f2c20';
+      ctx.beginPath(); ctx.arc(-5.2 + i * 1.3, 1.4, 0.75, 0, Math.PI * 2); ctx.fill();
+    }
+  }),
+  // Spätwinter: flauschige Ohrenschützer an einem Bügel
+  earmuffs: () => drawnSticker(-8.8, 8.8, -0.6, 5.2, (ctx) => {
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 0.95;
+    ctx.beginPath(); ctx.moveTo(-6.4, 2.2); ctx.bezierCurveTo(-6, 6.2, 6, 6.2, 6.4, 2.2); ctx.stroke();
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 0.3;
+    ctx.beginPath(); ctx.moveTo(-5.6, 3.4); ctx.bezierCurveTo(-4.6, 5.6, 4.6, 5.6, 5.6, 3.4); ctx.stroke();
+    for (const s of [-1, 1]) {
+      const cx = s * 6.6, cy = 1.7;
+      ctx.fillStyle = '#ec4899'; // Flausch: viele kleine Kreise rundherum
+      for (let i = 0; i < 14; i++) {
+        const a = (i / 14) * Math.PI * 2;
+        ctx.beginPath(); ctx.arc(cx + Math.cos(a) * 1.55, cy + Math.sin(a) * 1.55, 0.7, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.fillStyle = '#f472b6';
+      ctx.beginPath(); ctx.arc(cx, cy, 1.75, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fbcfe8';
+      ctx.beginPath(); ctx.arc(cx - s * 0.35, cy + 0.4, 0.8, 0, Math.PI * 2); ctx.fill();
+    }
+  }),
+};
+
 function hatArt(id, hue = 0) {
   const key = `${id}|${hue}`;
   if (!artCache.has(key)) {
+    if (DRAWN[id]) { artCache.set(key, DRAWN[id]()); return artCache.get(key); }
     const parts = DEFS[id] ? shiftParts(DEFS[id](), hue) : [];
     artCache.set(key, parts.length ? rectSticker(parts) : null);
   }

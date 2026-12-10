@@ -172,8 +172,29 @@ button, input { font-family: inherit; }
   letter-spacing: 0.5px;
   color: var(--text);
 }
-#hud-title .sub { margin: 5px 0 0; color: var(--muted); font-size: 12.5px; }
+#hud-title .sub { margin: 3px 0 0; color: var(--muted); font-size: 12px; }
 #crab-count { color: var(--crab); font-weight: 700; font-variant-numeric: tabular-nums; }
+/* Thema (Jahreszeit/Fest), z. B. „🎄 Weihnachten“ – im Ladebild mit Namen, im Titel als Plakette am Logo */
+#theme-chip {
+  position: absolute; left: 25px; top: 21px; margin: 0; padding: 0;
+  width: 20px; height: 20px; display: grid; place-items: center;
+  background: var(--glass-strong); box-shadow: 0 1px 4px rgba(40, 30, 10, 0.25);
+  font-size: 11.5px; line-height: 1;
+}
+#theme-chip .tc-name { display: none; }
+.theme-chip {
+  display: inline-block;
+  margin: 6px 0 0;
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
+  background: var(--fill);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.load-theme { margin-top: 10px; background: rgba(255, 255, 255, 0.6); }
+#loader.intro.night .load-theme { background: rgba(255, 255, 255, 0.14); color: #f5f5f7; }
 
 /* ---------- Aktionen oben rechts ---------- */
 #hud-actions {
@@ -512,6 +533,23 @@ li.mythic .gem { animation: rainbow 3s linear infinite; }
 }
 .toast.out { opacity: 0; transform: translate(-50%, -16px); }
 @keyframes toastIn { from { opacity: 0; transform: translate(-50%, -24px) scale(0.96); } }
+
+/* Spielen: Leiste unten in der Mitte (Futter / Ball / Fertig) */
+#play-bar {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); z-index: 6;
+  display: flex; align-items: center; gap: 10px;
+  padding: 6px 6px 6px 6px; border-radius: 999px;
+  animation: playIn 0.35s var(--ease) both;
+}
+#play-bar .seg { border-radius: 999px; }
+#play-bar .seg button { display: inline-flex; align-items: center; gap: 5px; border-radius: 999px; padding: 6px 12px; }
+#play-bar .seg .ic { width: 16px; height: 16px; }
+.play-hint { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+#play-done { padding: 6px 14px; font-size: 13px; font-weight: 600; border-radius: 999px; }
+#play-btn[aria-pressed="true"] { background: var(--crab); color: var(--on-crab); }
+#play-btn[aria-pressed="true"] + .icon-btn::before { opacity: 0; }
+body.playing #hint { opacity: 0 !important; }
+@keyframes playIn { from { opacity: 0; transform: translate(-50%, 14px); } }
 
 /* Knopf „Startansicht“ (Handy) */
 #home-btn { position: fixed; left: 16px; top: 76px; z-index: 5; }

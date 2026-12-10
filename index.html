@@ -53,9 +53,24 @@
       <p><span data-i18n="load.dive">Tauche ab</span><span class="dots"></span></p>
       <div class="load-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div class="load-fill"></div></div>
       <div class="load-info"><span class="load-pct">0%</span> <span class="load-step" data-i18n="load.three">Lade three.js</span></div>
+      <p class="theme-chip load-theme hidden" id="load-theme"></p>
     </div>
   </div>
   <script>I18N.apply(document.getElementById('loader'));</script>
+  <script src="js/season.js"></script>
+  <script>
+    // Schild mit dem Thema (z. B. „🎄 Weihnachten“) – im Ladebild und oben links
+    SeaSeason.label = SeaSeason.look ? I18N.t('theme.' + (SeaSeason.theme === 'carnival' && SeaSeason.love ? 'carnivalLove' : SeaSeason.theme)) : '';
+    SeaSeason.showChip = function (el) {
+      if (!el || !SeaSeason.label) return;
+      el.innerHTML = '<span class="tc-emoji"></span> <span class="tc-name"></span>';
+      el.firstChild.textContent = SeaSeason.look.emoji;
+      el.lastChild.textContent = SeaSeason.label;
+      el.title = SeaSeason.label;
+      el.classList.remove('hidden');
+    };
+    SeaSeason.showChip(document.getElementById('load-theme'));
+  </script>
   <script src="js/intro-draw.js"></script>
   <script src="js/intro.js"></script>
 
@@ -65,6 +80,7 @@
     <div>
       <h1>Stargazer Sea</h1>
       <p class="sub"><span id="crab-count">0</span> <span data-i18n="title.sub">Krabben leben hier</span></p>
+      <p class="theme-chip hidden" id="theme-chip"></p>
     </div>
   </header>
 
@@ -75,6 +91,7 @@
         <span class="star-icon" data-ic="star"></span> <span class="star-label" data-i18n="star.label">Jeder Stern wird zur Krabbe</span>
       </a>
       <div class="tools">
+        <button id="play-btn" class="btn icon-btn" aria-pressed="false" data-i18n-attr="title:play.title,aria-label:play.title" title="Mit den Krabben spielen" aria-label="Mit den Krabben spielen"><span data-ic="ball"></span></button>
         <button id="album-btn" class="btn icon-btn" data-i18n-attr="title:album.title" title="Sammelalbum"><span data-ic="book"></span><span id="album-badge" class="badge hidden"></span></button>
         <button id="sound-btn" class="btn icon-btn" aria-pressed="false" data-i18n-attr="title:sound.on" title="Unterwasser-Geräusche an"><span data-ic="soundOff"></span></button>
         <button id="settings-btn" class="btn icon-btn" aria-expanded="false" aria-controls="settings" data-i18n-attr="title:set.open,aria-label:set.open" title="Einstellungen" aria-label="Einstellungen"><span data-ic="gear"></span></button>
@@ -176,6 +193,8 @@
           <label class="row"><span data-i18n="set.labels"></span><input type="checkbox" class="switch" data-set="labels" /></label>
           <label class="row"><span data-i18n="set.hints"></span><input type="checkbox" class="switch" data-set="hints" /></label>
           <label class="row"><span data-i18n="set.autoRotate"></span><input type="checkbox" class="switch" data-set="autoRotate" /></label>
+          <label class="row"><span data-i18n="set.weather"></span><input type="checkbox" class="switch" data-set="weather" /></label>
+          <label class="row"><span data-i18n="set.seasons"></span><input type="checkbox" class="switch" data-set="seasons" /></label>
         </div>
 
         <button id="settings-reset" class="sheet-link" type="button" data-i18n="set.reset">Auf Standard zurücksetzen</button>
@@ -183,6 +202,16 @@
     </div>
   </aside>
   <div id="fps" class="hidden" aria-hidden="true"></div>
+
+  <!-- Spielen: Futter streuen oder Ball werfen -->
+  <div id="play-bar" class="panel hidden" role="toolbar" aria-label="Spielen" data-i18n-attr="aria-label:play.title">
+    <div class="seg" role="radiogroup" aria-label="Spielzeug" data-i18n-attr="aria-label:play.kind">
+      <button type="button" role="radio" data-play="food" aria-checked="true"><span data-ic="food"></span><span data-i18n="play.food">Futter</span></button>
+      <button type="button" role="radio" data-play="ball" aria-checked="false"><span data-ic="ball"></span><span data-i18n="play.ball">Ball</span></button>
+    </div>
+    <span id="play-hint" class="play-hint" aria-live="polite"></span>
+    <button id="play-done" class="btn mini" type="button" data-i18n="play.done">Fertig</button>
+  </div>
 
   <!-- Krabben-Karte -->
   <div id="card" class="panel hidden">

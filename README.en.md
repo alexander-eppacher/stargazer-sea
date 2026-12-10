@@ -51,7 +51,12 @@ The clock starts with your first star and is the same for every visitor. In the 
 - Crabs walk, dance, sleep, greet each other, fall in love and make room when you click one
 - 🥚 Star flow: the egg cracks, a baby crab hatches, 🐣 it grows and its hat is revealed after 2 days, 💗 “Already in the sea?”: enter your GitHub name once and on your next visit the site greets you at your crab
 - 📤 A trading card for every crab to share, 📖 a collector’s album with all variants
-- 🌙 Day and night based on your local time, 🎄 winter and 🎃 Halloween decorations, 🎈 crab day on the anniversary of your star
+- 🌙 Day and night based on your local time, 🎈 crab day on the anniversary of your star
+- 🌷 Seasons: flowers in spring, ⛱️ beach umbrellas and straw hats in summer, 🍂 falling leaves in autumn, ⛄ snowmen in late winter
+- 🎉 Holidays: 🕯️ Advent wreath, 😈 St. Nicholas and Krampus, 🎄 Christmas, 🎆 New Year's Eve with fireworks, 💘 Valentine's Day, 🎭 carnival, 🥚 Easter and 🎃 Halloween
+- 🎨 Every theme is easy to spot: its own water colour, a matching ground (snow, leaves, blossoms, confetti …), a big centrepiece by the chest, a banner on holidays, garlands in the crab town and a badge on the logo (all of it can be turned off in the settings)
+- 🌧️ Weather: now and then rain, fog or a small thunderstorm, depending on the season (the same for every visitor, can be turned off in the settings)
+- 🎾 Play (ball button top right): scatter food and the crabs come running, or throw a ball for them to push around
 - ⭐ Crab of the day, a treasure chest with confetti, quiet underwater sounds (off by default)
 - 🌊 A dive while loading (tap to skip); the operating system’s “reduce motion” setting is respected
 - ⚙️ Settings (gear at the top right): quality, shadows, glow, volume, language, camera speed, light/dark and what is shown
@@ -97,7 +102,7 @@ python3 -m http.server 8000
 
 Without stars, a demo mode with example crabs runs. With fewer than 30 real crabs, grey “Example” crabs fill up the sea.
 
-To try things out, add to the address: `?lang=en` or `?lang=de` (language), `?vorspulen=50` (50 hours into the future, for growing), `?zeit=23` (night), `?saison=winter|halloween|keine`, `?datum=2026-12-24`, `?reduced` (like “reduce motion”), `?hq` (no automatic quality reduction).
+To try things out, add to the address: `?lang=en` or `?lang=de` (language), `?vorspulen=50` (50 hours into the future, for growing), `?zeit=23` (night), `?advent=0…4` (candles on the Advent wreath), `?saison=advent|nikolaus|weihnachten|silvester|spaetwinter|valentin|fasching|ostern|fruehling|sommer|herbst|halloween|winter|keine` (Advent, St. Nicholas, Christmas, New Year's Eve, late winter, Valentine's Day, carnival, Easter, spring, summer, autumn, …), `?wetter=klar|regen|nebel|gewitter` (clear, rain, fog, storm), `?datum=2026-12-24`, `?reduced` (like “reduce motion”), `?hq` (no automatic quality reduction).
 
 ### Tests
 
@@ -147,6 +152,9 @@ Note: GitHub disables scheduled workflows in public repos after 60 days without 
 | `js/i18n.js`, `js/lang.js` | All texts in German and English, language switch |
 | `js/sound.js` | Underwater ambient pad and bubbles (CC0) |
 | `js/settings.js` | Settings (side panel, saved in the browser) |
+| `js/season.js` | Seasons, holidays and their look (also used by the loading screen) |
+| `js/weather.js` | Weather: rain, fog, thunderstorms |
+| `js/play.js` | Play: scatter food, throw a ball |
 | `crabs.json` | All crabs (maintained by the Action) |
 | `data/rarities.json` | Rarities, hats, chances |
 | `tests/` | Automated tests |

@@ -13,6 +13,11 @@ const LEG_H = 3, BODY_W = 12, BODY_H = 6;
 const TOP = LEG_H + BODY_H;
 const ORANGE = '#de7856', ORANGE_D = '#c8663f', ORANGE_DD = '#a24f30';
 const CLAW_W = 4.2, CLAW_H = 3.6;
+/** Saison-Deko für Krabben ohne Hut. */
+export const SEASON_HATS = {
+  advent: 'santa', winter: 'santa', nikolaus: ['mitre', 'horns'], xmas: 'santa', newyear: 'party', latewinter: 'earmuffs', valentine: 'hearts', carnival: 'jester',
+  easter: 'bunny', spring: 'flowers', summer: 'sunhat', autumn: 'leaf', halloween: 'witch',
+};
 
 /* ---------- geteilte Ressourcen ---------- */
 const R = {};
@@ -482,6 +487,8 @@ export class Crab {
     this.greetCd = range(this.rng, 4, 20);
     this.partner = null;
     this.rush = 0;
+    this.mission = null; // 'food' oder 'ball': läuft gerade zum Futter oder zum Ball
+    this.arrive = 0; this.onArrive = null;
   }
 
   /** Die Action hat die Krabbe entsiegelt: echte Sorte übernehmen (Scherenspitzen der Auflage, Hutfarbe). */
@@ -499,8 +506,10 @@ export class Crab {
       this.hat.group.traverse((o) => o.geometry?.dispose());
     }
     const data = this.data;
-    // Saison-Deko: Krabben ohne Hut bekommen im Dezember eine Zipfelmütze, an Halloween einen Hexenhut
-    this.seasonHat = !this.locked && data.hat === 'none' && this.ctx.season ? { winter: 'santa', halloween: 'witch' }[this.ctx.season] : null;
+    // Saison-Deko: Krabben ohne Hut bekommen Zipfelmütze (Dezember), Hexenhut (Halloween),
+    // Blumenkranz (Frühling), Hasenohren (Ostern) oder Strohhut (Sommer)
+    const sh = !this.locked && data.hat === 'none' && this.ctx.season ? SEASON_HATS[this.ctx.season] || null : null;
+    this.seasonHat = Array.isArray(sh) ? sh[Math.abs(data.id | 0) % sh.length] : sh; // mehrere zur Wahl: je nach Krabbe
     const id = this.locked ? 'eggshell' : this.seasonHat || data.hat;
     this.hat = buildHat(id, U, this.locked || this.seasonHat ? 0 : this.look.hue);
     this.hat.group.position.y = TOP * U;
@@ -605,7 +614,7 @@ export class Crab {
     this.greetKind = kind;
     this.timer = dur;
     this.partner = other;
-    this.greetCd = range(this.rng, 18, 40);
+    this.greetCd = this.ctx.love ? range(this.rng, 8, 18) : range(this.rng, 18, 40);
     this.setExpr(kind === 'love' ? 'love' : kind === 'dance' ? 'happy' : 'smile', dur);
     this.target = null;
     if (kind === 'love') this.showHeart(dur);
@@ -620,8 +629,32 @@ export class Crab {
     this.timer = 8;
     this.rush = 1.7;
     this.partner = null;
+    this.mission = null; this.arrive = 0; this.onArrive = null;
     if (this.rng() < 0.6) this.setExpr(this.rng() < 0.5 ? 'surprised' : 'smile', 0.8);
     return true;
+  }
+
+  /** Zu einem Ziel laufen (Futter, Ball). onArrive(krabbe, zuSpät) kommt beim Ankommen oder wenn die Zeit um ist. */
+  seek(x, z, { rush = 1.5, arrive = 0.6, timer = 10, onArrive = null, mission = 'play' } = {}) {
+    if (this.drop > 0 || this.dropDelay > 0 || this.hold || this.growAnim) return false;
+    if (this.state === 'sleep') this.setExpr('surprised', 0.6); // aufgewacht
+    this.state = 'walk';
+    this.target = { x, z };
+    this.timer = timer;
+    this.rush = rush;
+    this.arrive = arrive;
+    this.onArrive = onArrive;
+    this.mission = mission;
+    this.partner = null;
+    return true;
+  }
+
+  /** Futter knabbern: Scheren zum Mund, Kau-Gesicht, danach ein Freudentanz. */
+  eat(dur) {
+    this.state = 'eat';
+    this.timer = dur;
+    this.mission = 'food';
+    this.setExpr('chomp', dur);
   }
 
   /** Kopie der Figur für das Sammelkarten-Bild (fröhlich, Scheren hoch). */
@@ -667,10 +700,12 @@ export class Crab {
   chooseNext() {
     const r = this.rng();
     // Begegnung?
-    if (this.greetCd <= 0 && r < 0.45) {
+    // am Valentinstag treffen sich die Krabben öfter, und meistens wird es Liebe
+    const valentine = this.ctx.love;
+    if (this.greetCd <= 0 && r < (valentine ? 0.7 : 0.45)) {
       const other = this.ctx.findPartner?.(this);
       if (other) {
-        const kind = pick(this.rng, ['wave', 'wave', 'dance', 'dance', 'love']);
+        const kind = pick(this.rng, valentine ? ['love', 'love', 'love', 'dance', 'wave'] : ['wave', 'wave', 'dance', 'dance', 'love']);
         const dur = range(this.rng, 2.4, 3.4);
         this.greet(other, kind, dur);
         other.greet(this, kind, dur);
@@ -757,7 +792,14 @@ export class Crab {
         case 'walk': {
           const dx = this.target.x - this.x, dz = this.target.z - this.z;
           const d = Math.hypot(dx, dz);
-          if (d < 0.35 || this.timer <= 0) { this.state = 'idle'; this.timer = range(this.rng, 0.8, 3); this.rush = 0; break; }
+          const reach = this.arrive || 0.35;
+          if (d < reach || this.timer <= 0) {
+            const cb = this.onArrive;
+            this.state = 'idle'; this.timer = range(this.rng, 0.8, 3); this.rush = 0;
+            this.arrive = 0; this.onArrive = null; this.mission = null;
+            if (cb) cb(this, d >= reach);
+            break;
+          }
           let mx = dx / d, mz = dz / d;
           const av = ctx.avoid(this);
           mx += av.x; mz += av.z;
@@ -781,6 +823,11 @@ export class Crab {
         case 'wave':
         case 'snap':
           if (this.timer <= 0) { this.state = 'idle'; this.timer = 1.5; }
+          break;
+        case 'eat':
+          if (this.exprT > 0) this.expr = Math.sin(t * 11 + this.seed) > 0 ? 'chomp' : 'smile';
+          if (Math.random() < dt * 1.5) ctx.bubbles.spawn(this.x, this.root.position.y + 0.5, this.z, 1, 0.15, 0.04, 0.09);
+          if (this.timer <= 0) { this.mission = null; this.celebrate(range(this.rng, 1.2, 2)); }
           break;
         case 'sleep':
           if (this.timer <= 0) { this.state = 'idle'; this.timer = range(this.rng, 1, 2); this.setExpr('blink', 0.6); }
@@ -851,6 +898,10 @@ export class Crab {
       armR.rotation.z = 0.6 + Math.sin(t * 10) * 0.5;
       armL.rotation.z = -(0.6 + Math.sin(t * 10 + Math.PI) * 0.5);
       open = Math.sin(t * 5) > 0;
+    } else if (this.state === 'eat') { // Scheren abwechselnd zum Mund
+      armR.rotation.z = 0.7 + Math.max(0, Math.sin(t * 8 + this.seed)) * 0.5;
+      armL.rotation.z = -(0.7 + Math.max(0, Math.sin(t * 8 + this.seed + Math.PI)) * 0.5);
+      open = Math.sin(t * 16 + this.seed) > 0;
     } else if (this.state === 'snap') {
       armR.rotation.z = 0.55 + Math.sin(t * 3) * 0.1;
       armL.rotation.z = -(0.55 + Math.sin(t * 3 + 1) * 0.1);

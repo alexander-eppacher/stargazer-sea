@@ -51,7 +51,12 @@ Die Zeit läuft ab deinem ersten Stern und ist für alle Besucher gleich. Im Sam
 - Krabben laufen, tanzen, schlafen, grüßen sich, verlieben sich und machen Platz, wenn du eine anklickst
 - 🥚 Stern-Ablauf: Ei bricht auf, Babykrabbe schlüpft, 🐣 Wachsen mit Hut-Enthüllung nach 2 Tagen, 💗 „Bist du schon im Meer?“: einmal den GitHub-Namen eingeben, dann begrüßt dich die Seite beim nächsten Besuch bei deiner Krabbe
 - 📤 Sammelkarte jeder Krabbe zum Teilen, 📖 Sammelalbum mit allen Sorten
-- 🌙 Tag und Nacht nach deiner Uhrzeit, 🎄 Winter- und 🎃 Halloween-Deko, 🎈 Krabbentag am Jahrestag des Sterns
+- 🌙 Tag und Nacht nach deiner Uhrzeit, 🎈 Krabbentag am Jahrestag des Sterns
+- 🌷 Jahreszeiten: Blumen im Frühling, ⛱️ Sonnenschirme und Strohhüte im Sommer, 🍂 Laub im Herbst, ⛄ Schneemänner im Spätwinter
+- 🎉 Feste: 🕯️ Adventskranz, 😈 Nikolaus und Krampus, 🎄 Weihnachten, 🎆 Silvester mit Feuerwerk, 💘 Valentinstag, 🎭 Fasching, 🥚 Ostern und 🎃 Halloween
+- 🎨 Jedes Thema sieht man sofort: eigene Wasserfarbe, passender Boden (Schnee, Laub, Blüten, Konfetti …), ein großes Hauptstück bei der Truhe, Spruchband bei Festen, Girlanden in der Krabbenstadt und ein Symbol am Logo (alles in den Einstellungen abschaltbar)
+- 🌧️ Wetter: ab und zu Regen, Nebel oder ein kleines Gewitter, passend zur Jahreszeit (für alle Besucher gleich, in den Einstellungen abschaltbar)
+- 🎾 Spielen (Ball-Knopf oben rechts): Futter streuen, dann kommen die Krabben angelaufen, oder einen Ball werfen, den sie herumschubsen
 - ⭐ Krabbe des Tages, Schatzkiste mit Konfetti, leise Unterwasser-Geräusche (standardmäßig aus)
 - 🌊 Tauchgang beim Laden (Tippen überspringt); „Bewegung reduzieren“ des Betriebssystems wird beachtet
 - ⚙️ Einstellungen (Zahnrad oben rechts): Qualität, Schatten, Leuchten, Lautstärke, Sprache, Kamera-Tempo, Hell/Dunkel und was angezeigt wird
@@ -96,7 +101,7 @@ python3 -m http.server 8000
 
 Ohne Sterne läuft ein Demo-Modus mit Beispielkrabben. Bei weniger als 30 echten Krabben füllen graue „Beispiel“-Krabben das Meer auf.
 
-Zum Ausprobieren an die Adresse hängen: `?vorspulen=50` (50 Stunden in die Zukunft, zum Wachsen), `?zeit=23` (Nacht), `?saison=winter|halloween|keine`, `?datum=2026-12-24`, `?lang=en` oder `?lang=de` (Sprache), `?reduced` (wie „Bewegung reduzieren“), `?hq` (keine automatische Qualitätsabsenkung).
+Zum Ausprobieren an die Adresse hängen: `?vorspulen=50` (50 Stunden in die Zukunft, zum Wachsen), `?zeit=23` (Nacht), `?advent=0…4` (Kerzen am Adventskranz), `?saison=advent|nikolaus|weihnachten|silvester|spaetwinter|valentin|fasching|ostern|fruehling|sommer|herbst|halloween|winter|keine`, `?wetter=klar|regen|nebel|gewitter`, `?datum=2026-12-24`, `?lang=en` oder `?lang=de` (Sprache), `?reduced` (wie „Bewegung reduzieren“), `?hq` (keine automatische Qualitätsabsenkung).
 
 ### Tests
 
@@ -146,6 +151,9 @@ Hinweis: GitHub schaltet zeitgesteuerte Abläufe in öffentlichen Repos nach 60 
 | `js/i18n.js`, `js/lang.js` | Alle Texte auf Deutsch und Englisch, Sprach-Umschalter |
 | `js/sound.js` | Unterwasser-Klangteppich und Blubbern (CC0) |
 | `js/settings.js` | Einstellungen (Seitenleiste, gespeichert im Browser) |
+| `js/season.js` | Jahreszeiten, Feste und ihr Aussehen (auch fürs Ladebild) |
+| `js/weather.js` | Wetter: Regen, Nebel, Gewitter |
+| `js/play.js` | Spielen: Futter streuen, Ball werfen |
 | `crabs.json` | Alle Krabben (pflegt die Action) |
 | `data/rarities.json` | Seltenheiten, Hüte, Chancen |
 | `tests/` | Automatische Tests |

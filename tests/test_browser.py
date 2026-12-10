@@ -184,6 +184,86 @@ class BrowserTest(unittest.TestCase):
         self.assertEqual(page.evaluate("localStorage.getItem('stargazer.sprache')"), "de")
         self.assertEqual(errors, [])
 
+    def test_weather_seasons_play(self):
+        page, errors = self.open("?keineHinweise&wetter=regen")
+        self.assertEqual(page.evaluate("__sea.weather.kind"), "regen")
+        self.assertGreater(page.evaluate("__sea.weather.lv.rain"), 0.9)
+        # Wetter hängt nur von Uhrzeit und Jahreszeit ab: meistens klar, alle vier Sorten kommen vor
+        kinds = page.evaluate("""async () => {
+            const m = await import('./js/weather.js');
+            const count = (season) => {
+                const n = {};
+                for (let i = 0; i < 2000; i++) { const k = m.weatherAt(i * 1800000, season); n[k] = (n[k] || 0) + 1; }
+                return n;
+            };
+            return { normal: count(null), summer: count('summer'), winter: count('xmas') };
+        }""")
+        self.assertEqual(set(kinds["normal"]), {"klar", "regen", "nebel", "gewitter"})
+        self.assertGreater(kinds["normal"]["klar"], 1000)
+        # im Sommer öfter Gewitter, im Winter öfter Nebel
+        self.assertGreater(kinds["summer"]["gewitter"], kinds["winter"].get("gewitter", 0) * 3)
+        self.assertGreater(kinds["winter"]["nebel"], kinds["summer"]["nebel"] * 3)
+        # Feste, sonst kalendarische Jahreszeiten. 2026: Ostern am 5. April (Fasching 12.–17. Februar),
+        # Frühling ab 20. März, Sommer ab 21. Juni, Herbst ab 23. September, Winter ab 21. Dezember, Advent 1.–23. Dezember
+        seasons = page.evaluate("""[[2026,1,10],[2026,1,12],[2026,1,14],[2026,1,17],[2026,1,18],[2026,2,19],[2026,2,20],[2026,2,22],
+            [2026,3,1],[2026,3,7],[2026,4,10],[2026,5,20],[2026,5,21],[2026,8,22],[2026,8,23],[2026,9,20],[2026,10,24],[2026,11,1],
+            [2026,11,23],[2026,11,24],[2026,11,27],[2026,11,31],[2027,0,1],[2027,0,3],[2027,0,7],[2026,11,5],[2026,11,6]]
+            .map(([y, m, d]) => __sea.seasonFor(new Date(y, m, d, 12)))""")
+        self.assertEqual(seasons, ["latewinter", "carnival", "carnival", "carnival", "latewinter", "latewinter", "spring", "easter",
+                                   "easter", "spring", "spring", "spring", "summer", "summer", "autumn", "halloween", "autumn", "advent",
+                                   "advent", "xmas", "winter", "newyear", "newyear", "winter", "latewinter", "nikolaus", "nikolaus"])
+        starts = page.evaluate("[2024, 2026, 2027].map((y) => SeaSeason.seasonStarts(y))")
+        self.assertEqual(starts, [{"spring": 320, "summer": 620, "autumn": 922, "winter": 1221},
+                                  {"spring": 320, "summer": 621, "autumn": 923, "winter": 1221},
+                                  {"spring": 320, "summer": 621, "autumn": 923, "winter": 1222}])
+        # Adventskranz nur vom 1. bis 24. Dezember. 2026: 1. Advent am 29. November (am 1.12. brennt also schon eine Kerze),
+        # 4. Advent am 20. Dezember. 2023: 1. Advent erst am 3. Dezember – am 1.12. steht der Kranz ohne Kerze
+        candles = page.evaluate("""[[2026,10,28],[2026,10,29],[2026,11,1],[2026,11,5],[2026,11,6],[2026,11,13],[2026,11,20],[2026,11,24],
+            [2026,11,25],[2027,0,3],[2023,11,1],[2023,11,3]].map(([y, m, d]) => __sea.adventCandles(new Date(y, m, d, 12)))""")
+        self.assertEqual(candles, [None, None, 1, 1, 2, 3, 4, 4, None, None, 0, 1])
+        # Thema: im Dezember-Advent „advent“ (auch ohne brennende Kerze), sonst die Saison; das Schild oben links ist sichtbar
+        themes = page.evaluate("""[['advent', 2], ['autumn', null], ['xmas', 4], ['winter', null], ['nikolaus', 2], ['winter', 0]]
+            .map(([s, a]) => SeaSeason.themeFor(s, a))""")
+        self.assertEqual(themes, ["advent", "autumn", "xmas", "winter", "nikolaus", "advent"])
+        self.assertFalse(page.evaluate("document.getElementById('theme-chip').classList.contains('hidden')"))
+        # Einstellung „Wetter“ aus: sofort wieder klar
+        page.evaluate("document.getElementById('settings-btn').click()")
+        page.click("#settings-more")
+        page.click("[data-set='weather']")
+        page.wait_for_function("__sea.weather.kind === 'klar'", timeout=SLOW)
+        page.keyboard.press("Escape")
+        page.keyboard.press("Escape")
+        # Spielen: Futter streuen – Krabben in der Nähe laufen hin und knabbern
+        page.click("#play-btn")
+        self.assertFalse(page.is_hidden("#play-bar"))
+        came = page.evaluate("__sea.playAt({ x: 0, y: 0, z: 9 })")
+        self.assertGreater(came, 0)
+        page.wait_for_function("[...__sea.crabs.values()].some((c) => c.state === 'eat')", timeout=SLOW)
+        # Ball werfen: Krabben laufen hinterher
+        page.click("[data-play='ball']")
+        self.assertGreater(page.evaluate("__sea.playAt({ x: -6, y: 0, z: 6 })"), 0)
+        self.assertIsNotNone(page.evaluate("__sea.play.ball && __sea.play.ball.toArray()"))
+        page.wait_for_function("[...__sea.crabs.values()].some((c) => c.mission === 'ball')", timeout=SLOW)
+        page.click("#play-done")
+        self.assertTrue(page.is_hidden("#play-bar"))
+        self.assertIsNone(page.evaluate("__sea.playMode"))
+        self.assertEqual(errors, [])
+
+    def test_season_setting(self):
+        # Einstellung „Deko zu Jahreszeiten und Festen“ aus: Seite lädt neu, normales Meer ohne Schild; wieder an: Advent
+        page, errors = self.open("?keineHinweise&datum=2026-12-01")
+        self.assertEqual(page.evaluate("[SeaSeason.season, SeaSeason.advent]"), ["advent", 1])
+        self.assertFalse(page.evaluate("document.getElementById('theme-chip').classList.contains('hidden')"))
+        for want in (None, "advent"):
+            page.evaluate("document.getElementById('settings-btn').click()")
+            page.click("#settings-more")
+            with page.expect_navigation(timeout=SLOW):
+                page.click("[data-set='seasons']")
+            page.wait_for_selector("html[data-bereit='1']", state="attached", timeout=SLOW)
+            self.assertEqual(page.evaluate("[SeaSeason.season, __sea.season]"), [want, want])
+            self.assertEqual(page.evaluate("document.getElementById('theme-chip').classList.contains('hidden')"), want is None)
+        self.assertEqual(errors, [])
+
     def test_reduced_motion(self):
         page, _ = self.open(reduced_motion="reduce")
         self.assertTrue(page.evaluate("__sea.reduced"))
